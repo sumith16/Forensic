@@ -1,0 +1,8 @@
+{
+  "files.associations": {
+    "*.ejs": "html"
+  },
+  "html.validate.scripts": false,
+  "html.validate.styles": false,
+  "html.format.templating": true
+}

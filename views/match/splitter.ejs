@@ -1,0 +1,183 @@
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title"><span class="icon">🔬</span> Image Micro-Comparison</h1>
+    <p class="cyber-page-subtitle">Manual visual alignment and inspection aid; not a ballistic identification method</p>
+  </div>
+  <a href="/match" class="cyber-btn cyber-btn-secondary">← Evidence Matching</a>
+</div>
+
+<div class="cyber-card fade-in">
+  <div class="splitter-toolbar">
+    <label class="splitter-upload">
+      <span>Reference image</span>
+      <input type="file" id="imageAInput" accept="image/*">
+    </label>
+    <label class="splitter-upload">
+      <span>Comparison image</span>
+      <input type="file" id="imageBInput" accept="image/*">
+    </label>
+    <label class="splitter-control">Zoom <output id="zoomValue">100%</output>
+      <input type="range" id="zoomControl" min="50" max="400" value="100">
+    </label>
+    <label class="splitter-control">Horizontal alignment
+      <input type="range" id="panXControl" min="-100" max="100" value="0">
+    </label>
+    <label class="splitter-control">Vertical alignment
+      <input type="range" id="panYControl" min="-100" max="100" value="0">
+    </label>
+    <label class="splitter-control">Overlay opacity <output id="opacityValue">50%</output>
+      <input type="range" id="opacityControl" min="0" max="100" value="50">
+    </label>
+    <button type="button" id="overlayToggle" class="cyber-btn cyber-btn-secondary">Overlay mode</button>
+    <button type="button" id="gridToggle" class="cyber-btn cyber-btn-secondary">Measurement grid</button>
+    <button type="button" id="grayscaleToggle" class="cyber-btn cyber-btn-secondary">Grayscale</button>
+    <button type="button" id="edgeToggle" class="cyber-btn cyber-btn-secondary">Edge detection</button>
+    <button type="button" id="resetAlignment" class="cyber-btn cyber-btn-ghost">Reset alignment</button>
+  </div>
+
+  <div class="splitter-stage" id="splitterStage">
+    <section class="splitter-pane">
+      <div class="splitter-pane-title">REFERENCE <span id="imageALabel">No image loaded</span></div>
+      <canvas id="canvasA" aria-label="Reference micro-comparison image"></canvas>
+    </section>
+    <section class="splitter-pane">
+      <div class="splitter-pane-title">COMPARISON <span id="imageBLabel">No image loaded</span></div>
+      <canvas id="canvasB" aria-label="Comparison micro-comparison image"></canvas>
+    </section>
+  </div>
+  <p class="splitter-notice">Visual aids only. Zoom, filters, overlays, and alignment do not establish a forensic identification; conclusions require validated methods and qualified examiner review.</p>
+</div>
+
+<script>
+  (function () {
+    const stage = document.getElementById('splitterStage');
+    const canvases = [document.getElementById('canvasA'), document.getElementById('canvasB')];
+    const images = [null, null];
+    const objectUrls = [null, null];
+    const zoom = document.getElementById('zoomControl');
+    const panX = document.getElementById('panXControl');
+    const panY = document.getElementById('panYControl');
+    const opacity = document.getElementById('opacityControl');
+    let showGrid = false;
+    let grayscale = false;
+    let edgeDetection = false;
+
+    function processPixels(ctx, width, height) {
+      if (!grayscale && !edgeDetection) return;
+      const pixels = ctx.getImageData(0, 0, width, height);
+      const source = new Uint8ClampedArray(pixels.data);
+      const luminance = new Uint8ClampedArray(width * height);
+      for (let index = 0; index < width * height; index++) {
+        const offset = index * 4;
+        luminance[index] = Math.round(0.299 * source[offset] + 0.587 * source[offset + 1] + 0.114 * source[offset + 2]);
+      }
+      if (edgeDetection) {
+        for (let y = 1; y < height - 1; y++) {
+          for (let x = 1; x < width - 1; x++) {
+            const i = y * width + x;
+            const gx = -luminance[i - width - 1] + luminance[i - width + 1]
+              - 2 * luminance[i - 1] + 2 * luminance[i + 1]
+              - luminance[i + width - 1] + luminance[i + width + 1];
+            const gy = -luminance[i - width - 1] - 2 * luminance[i - width] - luminance[i - width + 1]
+              + luminance[i + width - 1] + 2 * luminance[i + width] + luminance[i + width + 1];
+            const value = Math.min(255, Math.hypot(gx, gy));
+            const offset = i * 4;
+            pixels.data[offset] = pixels.data[offset + 1] = pixels.data[offset + 2] = value;
+          }
+        }
+      } else if (grayscale) {
+        for (let index = 0; index < width * height; index++) {
+          const offset = index * 4;
+          pixels.data[offset] = pixels.data[offset + 1] = pixels.data[offset + 2] = luminance[index];
+        }
+      }
+      ctx.putImageData(pixels, 0, 0);
+    }
+
+    function drawImage(index) {
+      const canvas = canvases[index];
+      const image = images[index];
+      const bounds = canvas.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+      const ratio = window.devicePixelRatio || 1;
+      const width = Math.round(bounds.width * ratio);
+      const height = Math.round(bounds.height * ratio);
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width;
+        canvas.height = height;
+      }
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, bounds.width, bounds.height);
+      if (image) {
+        const fit = Math.min(bounds.width / image.naturalWidth, bounds.height / image.naturalHeight);
+        const scale = fit * (Number(zoom.value) / 100);
+        const drawWidth = image.naturalWidth * scale;
+        const drawHeight = image.naturalHeight * scale;
+        const x = (bounds.width - drawWidth) / 2 + Number(panX.value) * bounds.width / 100;
+        const y = (bounds.height - drawHeight) / 2 + Number(panY.value) * bounds.height / 100;
+        ctx.drawImage(image, x, y, drawWidth, drawHeight);
+        processPixels(ctx, width, height);
+      }
+      if (showGrid) {
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.34)';
+        ctx.lineWidth = 1;
+        const spacing = Math.max(20, Math.round(40 * ratio));
+        for (let x = 0; x < width; x += spacing) {
+          ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, height); ctx.stroke();
+        }
+        for (let y = 0; y < height; y += spacing) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(width, y); ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
+
+    function render() {
+      document.getElementById('zoomValue').value = `${zoom.value}%`;
+      document.getElementById('opacityValue').value = `${opacity.value}%`;
+      document.querySelectorAll('.splitter-pane')[1].style.opacity = String(Number(opacity.value) / 100);
+      canvases.forEach((_, index) => drawImage(index));
+    }
+
+    [['imageAInput', 0], ['imageBInput', 1]].forEach(([inputId, index]) => {
+      document.getElementById(inputId).addEventListener('change', function (event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file || !file.type.startsWith('image/')) return;
+        if (objectUrls[index]) URL.revokeObjectURL(objectUrls[index]);
+        objectUrls[index] = URL.createObjectURL(file);
+        const image = new Image();
+        image.onload = function () {
+          images[index] = image;
+          document.getElementById(index === 0 ? 'imageALabel' : 'imageBLabel').textContent = file.name;
+          render();
+        };
+        image.onerror = function () {
+          document.getElementById(index === 0 ? 'imageALabel' : 'imageBLabel').textContent = 'Image could not be decoded';
+        };
+        image.src = objectUrls[index];
+      });
+    });
+    [zoom, panX, panY, opacity].forEach((control) => control.addEventListener('input', render));
+    document.getElementById('overlayToggle').addEventListener('click', function () {
+      stage.classList.toggle('overlay-mode');
+      this.classList.toggle('active');
+      render();
+    });
+    document.getElementById('gridToggle').addEventListener('click', function () {
+      showGrid = !showGrid; this.classList.toggle('active'); render();
+    });
+    document.getElementById('grayscaleToggle').addEventListener('click', function () {
+      grayscale = !grayscale; this.classList.toggle('active'); render();
+    });
+    document.getElementById('edgeToggle').addEventListener('click', function () {
+      edgeDetection = !edgeDetection; this.classList.toggle('active'); render();
+    });
+    document.getElementById('resetAlignment').addEventListener('click', function () {
+      zoom.value = 100; panX.value = 0; panY.value = 0; render();
+    });
+    window.addEventListener('resize', render);
+  })();
+</script>

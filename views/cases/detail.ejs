@@ -1,0 +1,757 @@
+<%
+  // Defensive fallbacks for all view variables
+  c = (typeof c !== 'undefined' && c) ? c : {};
+  evidence = (typeof evidence !== 'undefined' && Array.isArray(evidence)) ? evidence : [];
+  suspects = (typeof suspects !== 'undefined' && Array.isArray(suspects)) ? suspects : [];
+  firearms = (typeof firearms !== 'undefined' && Array.isArray(firearms)) ? firearms : [];
+  results = (typeof results !== 'undefined' && Array.isArray(results)) ? results : [];
+  history = (typeof history !== 'undefined' && Array.isArray(history)) ? history : [];
+  caseMessages = (typeof caseMessages !== 'undefined' && Array.isArray(caseMessages)) ? caseMessages : [];
+  labs = (typeof labs !== 'undefined' && Array.isArray(labs)) ? labs : [];
+  officers = (typeof officers !== 'undefined' && Array.isArray(officers)) ? officers : [];
+  session = (typeof session !== 'undefined' && session) ? session : {};
+  csrfToken = (typeof csrfToken !== 'undefined') ? csrfToken : '';
+  const caseStatus = (c.status || 'OPENED').toUpperCase();
+%>
+
+<div class="case-detail-page">
+<div class="breadcrumb">
+  <a href="/cases">Cases</a>
+  <span class="sep">›</span>
+  <span class="text-accent"><%= c.case_no || 'Case Details' %></span>
+</div>
+
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title">
+      <span class="icon">📁</span>
+      <%= c.address || 'Case Details' %>
+    </h1>
+    <p class="cyber-page-subtitle">
+      <span class="font-mono text-accent"><%= c.case_no || '—' %></span>
+      &nbsp;·&nbsp;
+      <span class="cyber-badge cyber-badge-<%= caseStatus.toLowerCase() %>"><%= caseStatus %></span>
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <% if (c.case_id) { %>
+      <a href="/cases/<%= c.case_id %>/report" target="_blank" class="cyber-btn cyber-btn-secondary">🖨️ Printable Report</a>
+      <% if (can('can_export_packets')) { %><a href="/cases/<%= c.case_id %>/export-packet" class="cyber-btn cyber-btn-secondary">📦 Court Packet ZIP</a><% } %>
+      <a href="/cases/<%= c.case_id %>/presentation" class="cyber-btn cyber-btn-secondary">⚖️ Presentation Mode</a>
+      <% if (can('view_map')) { %><a href="/map" class="cyber-btn cyber-btn-secondary">🗺️ GIS Map</a><% } %>
+    <% } %>
+    <% if (can('update_case_status')) { %>
+      <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('statusModal').classList.add('active')">📝 Update Status</button>
+    <% } %>
+    <% if (can('compare_images') && c.case_id) { %><a href="/match?case_id=<%= c.case_id %>" class="cyber-btn cyber-btn-secondary">🔍 Match Evidence</a><% } %>
+  </div>
+</div>
+
+<!-- Case Details Grid -->
+<div class="detail-grid fade-in">
+  <div class="detail-item">
+    <div class="detail-label">Case Number</div>
+    <div class="detail-value font-mono"><%= c.case_no || '—' %></div>
+  </div>
+  <div class="detail-item">
+    <div class="detail-label">Status</div>
+    <div class="detail-value"><span class="cyber-badge cyber-badge-<%= caseStatus.toLowerCase() %>"><%= caseStatus %></span></div>
+  </div>
+  <div class="detail-item">
+    <div class="detail-label">Assigned Officer</div>
+    <div class="detail-value"><%= c.officer_name || 'Unassigned' %></div>
+  </div>
+  <div class="detail-item">
+    <div class="detail-label">Created By</div>
+    <div class="detail-value"><%= c.creator_name || 'System' %></div>
+  </div>
+  <div class="detail-item">
+    <div class="detail-label">Opened On</div>
+    <div class="detail-value"><%= c.opened_on || '—' %></div>
+  </div>
+  <% if (c.latitude !== null && c.latitude !== undefined && c.longitude !== null && c.longitude !== undefined) { %>
+    <div class="detail-item">
+      <div class="detail-label">Crime Scene GPS</div>
+      <div class="detail-value font-mono"><%= c.latitude %>, <%= c.longitude %></div>
+    </div>
+  <% } %>
+  <div class="detail-item">
+    <div class="detail-label">Last Updated</div>
+    <div class="detail-value"><%= c.updated_at || '—' %></div>
+  </div>
+</div>
+
+<% if (c.description) { %>
+  <div class="cyber-card fade-in mb-3">
+    <div class="cyber-card-header"><h3 class="cyber-card-title"><span class="icon">📝</span> Description</h3></div>
+    <p style="white-space:pre-wrap;color:var(--text-secondary);font-size:14px;line-height:1.8"><%= c.description %></p>
+  </div>
+<% } %>
+
+<!-- Tabs for sub-sections -->
+<div class="cyber-tabs fade-in" role="tablist" aria-label="Case details">
+  <button id="tab-evidence" type="button" class="cyber-tab active" role="tab" aria-controls="panel-evidence" aria-selected="true" onclick="switchTab(this, 'evidence')">🔬 Evidence (<%= evidence.length %>)</button>
+  <button id="tab-suspects" type="button" class="cyber-tab" role="tab" aria-controls="panel-suspects" aria-selected="false" onclick="switchTab(this, 'suspects')">🎯 Suspects (<%= suspects.length %>)</button>
+  <button id="tab-firearms" type="button" class="cyber-tab" role="tab" aria-controls="panel-firearms" aria-selected="false" onclick="switchTab(this, 'firearms')">🔫 Firearms (<%= firearms.length %>)</button>
+  <button id="tab-results" type="button" class="cyber-tab" role="tab" aria-controls="panel-results" aria-selected="false" onclick="switchTab(this, 'results')">📊 Forensic Results (<%= results.length %>)</button>
+  <button id="tab-history" type="button" class="cyber-tab" role="tab" aria-controls="panel-history" aria-selected="false" onclick="switchTab(this, 'history')">📜 Status History (<%= history.length %>)</button>
+  <% if (can('message_cases')) { %>
+    <button id="tab-thread" type="button" class="cyber-tab" role="tab" aria-controls="panel-thread" aria-selected="false" onclick="switchTab(this, 'thread')">🔐 ENCRYPTED INTERNAL THREAD</button>
+  <% } %>
+</div>
+
+<!-- Evidence Tab -->
+<div id="panel-evidence" class="cyber-tab-panel active" role="tabpanel" aria-labelledby="tab-evidence">
+  <div class="cyber-card">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">🔬</span> Evidence Items</h3>
+      <% if (can('can_add_evidence')) { %><button type="button" class="cyber-btn cyber-btn-primary cyber-btn-sm" onclick="document.getElementById('evidenceModal').classList.add('active')">➕ Add Evidence</button><% } %>
+    </div>
+    <% if (evidence.length === 0) { %>
+      <div class="cyber-empty-state"><div class="icon">🔬</div><p>No evidence items yet</p></div>
+    <% } else { %>
+      <div class="evidence-grid">
+        <% evidence.forEach(e => { %>
+          <div class="evidence-card">
+            <% if (e.photo_path) { %>
+              <a href="/evidence-file/<%= e.photo_path %>" target="_blank" title="View Full Photo">
+                <img src="/evidence-file/<%= e.photo_path %>" alt="Evidence photo">
+              </a>
+            <% } else { %>
+              <div class="evidence-image">📷</div>
+            <% } %>
+            <div class="evidence-info">
+              <div class="font-bold mb-1"><%= e.description || ('Evidence #' + e.evidence_id) %></div>
+              <% if (e.processing_method) { %>
+                <div class="text-sm text-muted mb-1">Method: <%= e.processing_method %></div>
+              <% } %>
+              <% if (e.lab_specialty) { %>
+                <div class="text-xs text-muted mb-1">🏛️ Lab: <%= e.lab_specialty %></div>
+              <% } %>
+              <% if (e.fingerprint_path) { %>
+                <div class="mt-1">
+                  <a href="/evidence-file/<%= e.fingerprint_path %>" target="_blank" class="cyber-badge cyber-badge-sm cyber-badge-opened">🖐️ View Fingerprint</a>
+                </div>
+              <% } %>
+              <% if (e.photo_sha256) { %>
+                <div class="mt-2">
+                  <span class="cyber-badge cyber-badge-sha256" title="Verified SHA-256 Digest: <%= e.photo_sha256 %>">
+                    <span class="pulse-dot green"></span>
+                    <span style="font-weight:700">SHA-256</span>
+                    <span class="font-mono text-xs"><%= e.photo_sha256.substring(0, 12) %>...</span>
+                  </span>
+                </div>
+              <% } %>
+              <div class="mt-2 evidence-qr-sticker">
+                <img src="/cases/<%= c.case_id %>/evidence/<%= e.evidence_id %>/qr" alt="Signed FEMIS QR label for evidence #<%= e.evidence_id %>" width="112" height="112" loading="lazy">
+                <div class="text-xs text-muted">Evidence QR · #<%= e.evidence_id %></div>
+                <button type="button" class="cyber-btn cyber-btn-ghost cyber-btn-sm" onclick="printEvidenceQr(<%= c.case_id %>, <%= e.evidence_id %>)">Print label</button>
+              </div>
+              <div class="evidence-meta mt-2 text-xs text-muted font-mono"><%= e.created_at || '' %></div>
+              <% if (e.latitude !== null && e.latitude !== undefined && e.longitude !== null && e.longitude !== undefined) { %>
+                <div class="evidence-meta text-xs text-muted font-mono">GPS <%= e.latitude %>, <%= e.longitude %></div>
+              <% } %>
+              <% if (can('handover_evidence')) { %>
+                <form method="POST" action="/cases/<%= c.case_id %>/evidence/<%= e.evidence_id %>/handover" class="mt-2">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="cyber-btn cyber-btn-secondary cyber-btn-sm">▦ Create Handover QR</button>
+                </form>
+              <% } %>
+              <% if (can('can_delete_evidence')) { %>
+                <form method="POST" action="/cases/<%= c.case_id %>/evidence/<%= e.evidence_id %>/delete" class="mt-2" onsubmit="return confirm('Permanently delete this evidence record and its stored files?')">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                  <button type="submit" class="cyber-btn cyber-btn-danger cyber-btn-sm">Delete evidence</button>
+                </form>
+              <% } %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<!-- Suspects Tab -->
+<div id="panel-suspects" class="cyber-tab-panel" role="tabpanel" aria-labelledby="tab-suspects" hidden>
+  <div class="cyber-card">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">🎯</span> Suspects</h3>
+      <% if (can('can_modify_suspects')) { %><button type="button" class="cyber-btn cyber-btn-primary cyber-btn-sm" onclick="document.getElementById('suspectModal').classList.add('active')">➕ Add Suspect</button><% } %>
+    </div>
+    <% if (suspects.length === 0) { %>
+      <div class="cyber-empty-state"><div class="icon">🎯</div><p>No suspects linked</p></div>
+    <% } else { %>
+      <div class="cyber-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th>Age</th>
+              <th>Gender</th>
+              <th>Address</th>
+              <th>Fingerprint</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% suspects.forEach(s => { %>
+              <tr>
+                <td class="font-bold"><%= s.name %></td>
+                <td><%= s.age || '—' %></td>
+                <td><%= s.gender || '—' %></td>
+                <td class="text-sm"><%= s.address || '—' %></td>
+                <td>
+                  <% if (s.fingerprint_path) { %>
+                    <a href="/evidence-file/<%= s.fingerprint_path %>" target="_blank" class="cyber-badge cyber-badge-sm cyber-badge-opened">🖐️ View Print</a>
+                  <% } else { %>
+                    <span class="text-muted text-sm">—</span>
+                  <% } %>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<!-- Firearms Tab -->
+<div id="panel-firearms" class="cyber-tab-panel" role="tabpanel" aria-labelledby="tab-firearms" hidden>
+  <div class="cyber-card">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">🔫</span> Firearms</h3>
+      <% if (can('manage_firearms')) { %><button type="button" class="cyber-btn cyber-btn-primary cyber-btn-sm" onclick="document.getElementById('firearmModal').classList.add('active')">➕ Add Firearm</button><% } %>
+    </div>
+    <% if (firearms.length === 0) { %>
+      <div class="cyber-empty-state"><div class="icon">🔫</div><p>No firearms linked</p></div>
+    <% } else { %>
+      <div class="cyber-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Make/Model</th>
+              <th>Serial #</th>
+              <th>Location Found</th>
+              <th>Seizing Officer</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% firearms.forEach(f => { %>
+              <tr>
+                <td class="font-bold"><%= f.make_model %></td>
+                <td class="font-mono text-accent"><%= f.serial_number || '—' %></td>
+                <td class="text-sm"><%= f.location_found || '—' %></td>
+                <td><%= f.officer_name || '—' %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<!-- Results Tab -->
+<div id="panel-results" class="cyber-tab-panel" role="tabpanel" aria-labelledby="tab-results" hidden>
+  <div class="cyber-card">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">📊</span> Forensic Results</h3>
+      <% if (can('update_forensic_results')) { %><button type="button" class="cyber-btn cyber-btn-primary cyber-btn-sm" onclick="document.getElementById('resultModal').classList.add('active')">
+        <%= results.length > 0 ? '📝 Edit Results' : '➕ Add Result' %>
+      </button>
+      <% } %>
+    </div>
+    <% if (results.length === 0) { %>
+      <div class="cyber-empty-state"><div class="icon">📊</div><p>No forensic results recorded yet</p></div>
+    <% } else { %>
+      <% results.forEach(r => { %>
+        <div class="detail-grid">
+          <%
+            const dnaClass = (r.dna_result === 'MATCH_FOUND') ? 'border-match' : ((r.dna_result === 'PENDING') ? 'border-review' : 'border-no-match');
+            const drugClass = (r.drug_test_result === 'MATCH_FOUND') ? 'border-match' : ((r.drug_test_result === 'PENDING') ? 'border-review' : 'border-no-match');
+            const ballClass = (r.ballistics_result === 'MATCH_FOUND') ? 'border-match' : ((r.ballistics_result === 'PENDING') ? 'border-review' : 'border-no-match');
+            const fireClass = (r.firearms_result === 'MATCH_FOUND') ? 'border-match' : ((r.firearms_result === 'PENDING') ? 'border-review' : 'border-no-match');
+          %>
+          <div class="detail-item <%= dnaClass %>">
+            <div class="detail-label">DNA Result</div>
+            <div class="detail-value">
+              <span class="cyber-badge cyber-badge-<%= (r.dna_result === 'MATCH_FOUND') ? 'match' : ((r.dna_result === 'PENDING') ? 'review' : 'no-match') %>"><%= r.dna_result || 'PENDING' %></span>
+            </div>
+          </div>
+          <div class="detail-item <%= drugClass %>">
+            <div class="detail-label">Drug / Toxicology</div>
+            <div class="detail-value">
+              <span class="cyber-badge cyber-badge-<%= (r.drug_test_result === 'MATCH_FOUND') ? 'match' : ((r.drug_test_result === 'PENDING') ? 'review' : 'no-match') %>"><%= r.drug_test_result || 'PENDING' %></span>
+            </div>
+          </div>
+          <div class="detail-item <%= ballClass %>">
+            <div class="detail-label">Ballistics Analysis</div>
+            <div class="detail-value">
+              <span class="cyber-badge cyber-badge-<%= (r.ballistics_result === 'MATCH_FOUND') ? 'match' : ((r.ballistics_result === 'PENDING') ? 'review' : 'no-match') %>"><%= r.ballistics_result || 'PENDING' %></span>
+            </div>
+          </div>
+          <div class="detail-item <%= fireClass %>">
+            <div class="detail-label">Firearms & GSR</div>
+            <div class="detail-value">
+              <span class="cyber-badge cyber-badge-<%= (r.firearms_result === 'MATCH_FOUND') ? 'match' : ((r.firearms_result === 'PENDING') ? 'review' : 'no-match') %>"><%= r.firearms_result || 'PENDING' %></span>
+            </div>
+          </div>
+          <% if (r.blood_group) { %>
+            <div class="detail-item border-accent">
+              <div class="detail-label">Serology (Blood Group)</div>
+              <div class="detail-value font-bold text-accent"><%= r.blood_group %></div>
+            </div>
+          <% } %>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+</div>
+
+<!-- History Tab -->
+<div id="panel-history" class="cyber-tab-panel" role="tabpanel" aria-labelledby="tab-history" hidden>
+  <div class="cyber-card">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">📜</span> Status History</h3>
+    </div>
+    <% if (history.length === 0) { %>
+      <div class="cyber-empty-state"><div class="icon">📜</div><p>No status changes yet</p></div>
+    <% } else { %>
+      <div class="timeline">
+        <% history.forEach(h => { %>
+          <div class="timeline-item">
+            <div class="timeline-date"><%= h.changed_at %></div>
+            <div class="timeline-content">
+              <% if (h.from_status) { %>
+                <span class="cyber-badge cyber-badge-sm cyber-badge-<%= (h.from_status || 'opened').toLowerCase() %>"><%= h.from_status %></span> →
+              <% } else { %>
+                <span class="text-muted">New</span> →
+              <% } %>
+              <span class="cyber-badge cyber-badge-sm cyber-badge-<%= (h.to_status || 'opened').toLowerCase() %>"><%= h.to_status %></span>
+              <div class="text-xs text-muted mt-1">By: <%= h.changed_by_name || 'System' %></div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<% if (can('message_cases')) { %>
+  <div id="panel-thread" class="cyber-tab-panel" role="tabpanel" aria-labelledby="tab-thread" hidden>
+  <section class="cyber-card case-messages-card" id="case-messages">
+    <div class="cyber-card-header">
+      <div>
+        <span class="eyebrow">ENCRYPTED INTERNAL THREAD</span>
+        <h2 class="cyber-card-title">Case notes &amp; field observations</h2>
+      </div>
+      <span class="cyber-badge cyber-role-badge">AES-256-GCM at rest</span>
+    </div>
+    <p class="text-sm text-muted">Notes are encrypted before being written to SQLite and added to the tamper-evident audit trail. Offline drafts are separately encrypted on this device.</p>
+    <div id="caseLiveNotice" class="cyber-alert cyber-alert-success" role="status" hidden></div>
+    <div class="case-message-list" id="caseMessageList" aria-live="polite">
+      <% if (!caseMessages.length) { %>
+        <p class="text-muted" id="caseMessagesEmpty">No internal notes have been recorded for this case.</p>
+      <% } %>
+      <% caseMessages.forEach(message => { %>
+        <article class="case-message-item" data-message-id="<%= message.message_id %>">
+          <div class="case-message-heading">
+            <strong><%= message.author %></strong>
+            <span class="cyber-badge"><%= message.message_type === 'FIELD_OBSERVATION' ? 'FIELD OBSERVATION' : 'INTERNAL NOTE' %></span>
+            <time class="text-xs text-muted"><%= message.created_at %></time>
+          </div>
+          <p class="case-message-content"><%= message.payload.note %></p>
+          <% if (message.message_type === 'FIELD_OBSERVATION' && message.payload.latitude !== null && message.payload.longitude !== null) { %>
+            <p class="text-xs text-accent font-mono">GPS <%= message.payload.latitude %>, <%= message.payload.longitude %></p>
+          <% } %>
+        </article>
+      <% }) %>
+    </div>
+    <form id="caseMessageForm" class="case-message-form" method="POST" action="/cases/<%= c.case_id %>/messages" data-case-id="<%= c.case_id %>" data-user-id="<%= session.uid %>">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="form-row">
+        <div class="cyber-form-group">
+          <label class="cyber-form-label" for="fieldRecordType">Record type</label>
+          <select class="cyber-form-select" id="fieldRecordType" name="record_type">
+            <option value="NOTE">Internal case note</option>
+            <option value="FIELD_OBSERVATION">Field coordinate observation</option>
+          </select>
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label" for="fieldLatitude">Latitude (field observation)</label>
+          <input class="cyber-form-input" id="fieldLatitude" name="latitude" type="number" min="-90" max="90" step="any">
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label" for="fieldLongitude">Longitude (field observation)</label>
+          <input class="cyber-form-input" id="fieldLongitude" name="longitude" type="number" min="-180" max="180" step="any">
+        </div>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label" for="caseNoteText">Note</label>
+        <textarea class="cyber-form-textarea" id="caseNoteText" name="note" maxlength="5000" required placeholder="Record an internal case note or field observation..."></textarea>
+      </div>
+      <button class="cyber-btn cyber-btn-primary" type="submit">Save case note</button>
+    </form>
+    <details class="offline-field-panel mt-3">
+      <summary>Secure offline field storage</summary>
+      <p class="text-sm text-muted">Set a local passphrase (8+ characters) before going offline. Drafts are AES-GCM encrypted in this browser and are not uploaded until the originating account reconnects and case access is rechecked. A lost passphrase cannot be recovered. Have the case ID available; case pages themselves are never cached.</p>
+      <form id="offlinePinForm" class="d-flex gap-2">
+        <input id="offlinePin" class="cyber-form-input" type="password" minlength="8" autocomplete="new-password" aria-label="Local offline passphrase" placeholder="Local passphrase (8+ characters)" required>
+        <button class="cyber-btn cyber-btn-secondary" type="submit">Unlock local encryption</button>
+      </form>
+      <p id="offlinePinStatus" class="text-sm text-muted" role="status">Offline storage is locked.</p>
+      <p id="offlineQueueStatus" class="text-xs text-muted" role="status">Checking encrypted records on this device...</p>
+    </details>
+  </section>
+  </div>
+<% } %>
+
+<!-- Status Update Modal -->
+<div class="cyber-modal-overlay" id="statusModal">
+  <div class="cyber-modal">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title">Update Case Status</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('statusModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" action="/cases/<%= c.case_id %>/status">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">New Status</label>
+        <select name="status" class="cyber-form-select" required>
+          <% const statusList = [
+            { id: 'OPENED', name: 'Opened' },
+            { id: 'PENDING', name: 'Pending' },
+            { id: 'CLOSED', name: 'Closed' },
+            { id: 'REOPENED', name: 'Reopened' }
+          ]; %>
+          <% statusList.forEach(st => { %>
+            <% if (caseStatus === st.id) { %>
+              <option value="<%= st.id %>" selected><%= st.name %></option>
+            <% } else { %>
+              <option value="<%= st.id %>"><%= st.name %></option>
+            <% } %>
+          <% }) %>
+        </select>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Reason</label>
+        <textarea name="reason" class="cyber-form-textarea" placeholder="Reason for status change..."></textarea>
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('statusModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-primary">Update Status</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Evidence Modal -->
+<div class="cyber-modal-overlay" id="evidenceModal">
+  <div class="cyber-modal">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title">Add Evidence</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('evidenceModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" action="/cases/<%= c.case_id %>/evidence" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="form-row">
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Evidence Type</label>
+          <select name="type" class="cyber-form-select" required>
+            <option value="Physical">Physical</option>
+            <option value="Digital">Digital</option>
+            <option value="Biological">Biological</option>
+            <option value="Trace">Trace</option>
+            <option value="Document">Document</option>
+            <option value="Firearm">Firearm</option>
+          </select>
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Processing Lab</label>
+          <select name="lab_id" class="cyber-form-select">
+            <option value="">Select Lab...</option>
+            <% (labs || []).forEach(l => { %>
+              <option value="<%= l.lab_id %>"><%= l.specialty %><%= l.address ? (' (' + l.address + ')') : '' %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Processing Method</label>
+        <select name="processing_method" class="cyber-form-select">
+          <option value="">Standard Inspection</option>
+          <option value="RESTORATION">Restoration</option>
+          <option value="DIFFUSION">Diffusion</option>
+          <option value="IMAGE_SEGMENTATION">Image Segmentation</option>
+          <option value="PROJECTION_TOMOGRAPHY">Projection Tomography</option>
+          <option value="FILTERATION">Filteration</option>
+        </select>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Description</label>
+        <textarea name="description" class="cyber-form-textarea" placeholder="Detailed description of the evidence item..." required></textarea>
+      </div>
+      <div class="form-row">
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Evidence Latitude</label>
+          <input type="number" name="latitude" class="cyber-form-input" min="-90" max="90" step="any">
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Evidence Longitude</label>
+          <input type="number" name="longitude" class="cyber-form-input" min="-180" max="180" step="any">
+        </div>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Photo</label>
+        <div class="file-input-wrapper">
+          <div class="file-icon">📷</div>
+          <div class="file-text">Click to upload evidence photo</div>
+          <div class="file-hint">JPG, PNG, WEBP – Max 10MB</div>
+          <input type="file" name="photo" accept="image/*">
+        </div>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Fingerprint</label>
+        <div class="file-input-wrapper">
+          <div class="file-icon">🖐️</div>
+          <div class="file-text">Click to upload fingerprint image</div>
+          <div class="file-hint">JPG, PNG, WEBP – Max 10MB</div>
+          <input type="file" name="fingerprint" accept="image/*">
+        </div>
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('evidenceModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-primary">Add Evidence</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Suspect Modal -->
+<div class="cyber-modal-overlay" id="suspectModal">
+  <div class="cyber-modal">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title">Add Suspect</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('suspectModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" action="/cases/<%= c.case_id %>/suspect" enctype="multipart/form-data">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="form-row">
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Full Name</label>
+          <input type="text" name="name" class="cyber-form-input" placeholder="Suspect full name" required>
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Age</label>
+          <input type="number" name="age" class="cyber-form-input" min="1" max="120" placeholder="e.g. 32">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Gender</label>
+          <select name="gender" class="cyber-form-select">
+            <option value="">Select...</option>
+            <option value="MALE">Male</option>
+            <option value="FEMALE">Female</option>
+            <option value="OTHER">Other</option>
+          </select>
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Phone</label>
+          <input type="text" name="phone" class="cyber-form-input" placeholder="e.g. +91 98765 43210">
+        </div>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Address</label>
+        <textarea name="address" class="cyber-form-textarea" placeholder="Residential or known address..."></textarea>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Fingerprint Image (Optional)</label>
+        <div class="file-input-wrapper">
+          <div class="file-icon">🖐️</div>
+          <div class="file-text">Click to upload suspect fingerprint</div>
+          <div class="file-hint">JPG, PNG, WEBP – Max 10MB</div>
+          <input type="file" name="fingerprint" accept="image/*">
+        </div>
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('suspectModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-primary">Add Suspect</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Firearm Modal -->
+<div class="cyber-modal-overlay" id="firearmModal">
+  <div class="cyber-modal">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title">Add Firearm</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('firearmModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" action="/cases/<%= c.case_id %>/firearm">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="form-row">
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Make</label>
+          <input type="text" name="make" class="cyber-form-input" placeholder="e.g. Glock" required>
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Model</label>
+          <input type="text" name="model" class="cyber-form-input" placeholder="e.g. 19 Gen 5">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Caliber</label>
+          <input type="text" name="caliber" class="cyber-form-input" placeholder="e.g. 9mm, .38 SPL">
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Serial Number</label>
+          <input type="text" name="serial_number" class="cyber-form-input" placeholder="e.g. GLK-99214">
+        </div>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Seizing Officer</label>
+        <select name="seizing_officer_id" class="cyber-form-select">
+          <option value="">Select Officer...</option>
+          <% (officers || []).forEach(o => { %>
+            <option value="<%= o.officer_id %>"><%= o.name %><%= o.designation ? (' (' + o.designation + ')') : '' %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Location Found / Recovery Notes</label>
+        <textarea name="notes" class="cyber-form-textarea" placeholder="Where the firearm was recovered, condition, etc..."></textarea>
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('firearmModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-primary">Add Firearm</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Result Modal -->
+<div class="cyber-modal-overlay" id="resultModal">
+  <div class="cyber-modal">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title">Record Forensic Results</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('resultModal').classList.remove('active')">✕</button>
+    </div>
+    <% const currResult = (results && results[0]) || {}; %>
+    <form method="POST" action="/cases/<%= c.case_id %>/result">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <% const matchOptions = [
+        { id: 'PENDING', label: 'Pending' },
+        { id: 'MATCH_FOUND', label: 'Match Found' },
+        { id: 'MATCH_NOT_FOUND', label: 'Match Not Found' }
+      ]; %>
+      <div class="form-row">
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">DNA Profiling</label>
+          <select name="dna_result" class="cyber-form-select">
+            <% matchOptions.forEach(opt => { %>
+              <% if ((currResult.dna_result || 'PENDING') === opt.id) { %>
+                <option value="<%= opt.id %>" selected><%= opt.label %></option>
+              <% } else { %>
+                <option value="<%= opt.id %>"><%= opt.label %></option>
+              <% } %>
+            <% }) %>
+          </select>
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Drug / Toxicology</label>
+          <select name="drug_test_result" class="cyber-form-select">
+            <% matchOptions.forEach(opt => { %>
+              <% if ((currResult.drug_test_result || 'PENDING') === opt.id) { %>
+                <option value="<%= opt.id %>" selected><%= opt.label %></option>
+              <% } else { %>
+                <option value="<%= opt.id %>"><%= opt.label %></option>
+              <% } %>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Ballistics Analysis</label>
+          <select name="ballistics_result" class="cyber-form-select">
+            <% matchOptions.forEach(opt => { %>
+              <% if ((currResult.ballistics_result || 'PENDING') === opt.id) { %>
+                <option value="<%= opt.id %>" selected><%= opt.label %></option>
+              <% } else { %>
+                <option value="<%= opt.id %>"><%= opt.label %></option>
+              <% } %>
+            <% }) %>
+          </select>
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Firearms & GSR</label>
+          <select name="firearms_result" class="cyber-form-select">
+            <% matchOptions.forEach(opt => { %>
+              <% if ((currResult.firearms_result || 'PENDING') === opt.id) { %>
+                <option value="<%= opt.id %>" selected><%= opt.label %></option>
+              <% } else { %>
+                <option value="<%= opt.id %>"><%= opt.label %></option>
+              <% } %>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Serology (Blood Group)</label>
+        <select name="blood_group" class="cyber-form-select">
+          <option value="">Not Tested / Unknown</option>
+          <% const bloodTypes = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-']; %>
+          <% bloodTypes.forEach(bg => { %>
+            <% if (currResult.blood_group === bg) { %>
+              <option value="<%= bg %>" selected><%= bg %></option>
+            <% } else { %>
+              <option value="<%= bg %>"><%= bg %></option>
+            <% } %>
+          <% }) %>
+        </select>
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('resultModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-primary">Save Forensic Results</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+function switchTab(tab, name) {
+  const page = tab.closest('.case-detail-page');
+  if (!page) return;
+  const targetPanel = page.querySelector(`#panel-${name}`);
+  if (!targetPanel) return;
+
+  page.querySelectorAll('[role="tab"][aria-controls]').forEach(candidate => {
+    const isSelected = candidate === tab;
+    candidate.classList.toggle('active', isSelected);
+    candidate.setAttribute('aria-selected', String(isSelected));
+  });
+
+  page.querySelectorAll('[role="tabpanel"]').forEach(panel => {
+    const isSelected = panel === targetPanel;
+    panel.hidden = !isSelected;
+    panel.classList.toggle('active', isSelected);
+  });
+}
+
+function printEvidenceQr(caseId, evidenceId) {
+  const imageUrl = `/cases/${caseId}/evidence/${evidenceId}/qr`;
+  const printWindow = window.open('', '_blank');
+  if (!printWindow) return;
+  printWindow.document.write(`<!doctype html><html><head><title>FEMIS Evidence Label #${evidenceId}</title><style>body{font:16px Arial;text-align:center;padding:24px}img{width:240px;height:240px}h1{font-size:18px}</style></head><body><h1>FEMIS Evidence #${evidenceId}</h1><img src="${imageUrl}" alt="Evidence QR code"><p>Scan using the authorized FEMIS handover interface.</p><script>window.onload=()=>window.print()<\/script></body></html>`);
+  printWindow.document.close();
+}
+</script>
+<% if (can('message_cases')) { %>
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/assets/js/case-realtime.js"></script>
+  <script src="/assets/js/offline-field.js"></script>
+<% } %>
+</div>

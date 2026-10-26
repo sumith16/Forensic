@@ -1,0 +1,152 @@
+<%
+  const caseData = c || {};
+  const timeline = [
+    ...(history || []).map((item) => ({
+      at: item.changed_at,
+      kind: 'STATUS',
+      actor: item.changed_by_name || 'System',
+      detail: `${item.from_status || 'New'} → ${item.to_status}`
+    })),
+    ...(evidence || []).map((item) => ({
+      at: item.created_at,
+      kind: 'EVIDENCE',
+      actor: 'Evidence register',
+      detail: item.description || `Evidence #${item.evidence_id}`
+    })),
+    ...(messages || []).map((item) => ({
+      at: item.created_at,
+      kind: item.message_type === 'FIELD_OBSERVATION' ? 'FIELD OBSERVATION' : 'CASE NOTE',
+      actor: item.author,
+      detail: item.payload.note
+    }))
+  ].sort((first, second) => String(first.at || '').localeCompare(String(second.at || '')));
+%>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#02040a">
+  <title>Case <%= caseData.case_no %> · Courtroom Exhibit</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/style.css">
+  <style>
+    :root{color-scheme:dark}
+    body{position:relative;isolation:isolate;background:#02040a;color:#e9fbff}
+    body:before{position:fixed;z-index:-1;inset:0;content:"";background:url('/images/logo.png') center/min(42vw,440px) auto no-repeat;opacity:.11;mix-blend-mode:screen;filter:drop-shadow(0 0 34px rgba(0,240,255,.2));pointer-events:none}
+    .presentation-shell{position:relative;z-index:1;max-width:1500px;margin:auto;padding:32px}
+    .presentation-topbar{display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid rgba(0, 240, 255,.18);padding-bottom:20px}
+    .presentation-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+    .presentation-kicker{letter-spacing:.18em;text-transform:uppercase;color:#a8c3d2;font-size:.75rem}
+    .presentation-title{font-size:clamp(2rem,4vw,4rem);line-height:1.08;margin:12px 0}
+    .presentation-meta{display:flex;flex-wrap:wrap;gap:12px;color:#a8c3d2}
+    .presentation-section{margin-top:36px}
+    .presentation-section h2{font-size:1.5rem;border-bottom:1px solid rgba(0, 240, 255,.18);padding-bottom:12px}
+    .presentation-exhibit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+    .presentation-exhibit{padding:20px;background:rgba(28,25,23,.88);backdrop-filter:blur(16px);border:1px solid rgba(0, 240, 255,.18);border-radius:12px}
+    .presentation-images{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .presentation-image-frame{min-height:180px;display:flex;align-items:center;justify-content:center;background:#02040a;border:1px solid rgba(0, 240, 255,.18);border-radius:8px;overflow:hidden}
+    .presentation-image-frame img{max-width:100%;max-height:320px;object-fit:contain}
+    .presentation-image-label{font-size:.75rem;color:#a8c3d2;margin:8px 0}
+    .presentation-timeline{border-left:2px solid rgba(0, 240, 255,.28);padding-left:22px}
+    .presentation-timeline-item{position:relative;padding:0 0 20px}
+    .presentation-timeline-item:before{content:"";position:absolute;left:-29px;top:5px;width:12px;height:12px;background:#ffb700;border:2px solid #02040a;border-radius:50%}
+    .presentation-timestamp{font-family:"JetBrains Mono",monospace;color:#00f0ff;font-size:.82rem}
+    .integrity-seal{border:1px solid rgba(0, 255, 102,.32);background:rgba(0, 255, 102,.08);padding:22px;border-radius:12px}
+    .integrity-seal.invalid{border-color:rgba(255, 0, 85,.4);background:rgba(255, 0, 85,.09)}
+    .integrity-hash{overflow-wrap:anywhere;font: .8rem/1.6 monospace;color:#00f0ff}
+    @media(max-width:700px){.presentation-shell{padding:16px}.presentation-topbar{align-items:flex-start;flex-direction:column}.presentation-images{grid-template-columns:1fr}}
+    @media print{body:before{display:none}body{background:#0a0b0e!important;color:#e8fbff!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.presentation-shell{max-width:none;padding:0}.presentation-exhibit,.integrity-seal{break-inside:avoid;background:#12141c!important;color:#e8fbff!important;border-color:#00f0ff!important}.presentation-section{break-inside:avoid}.presentation-actions{display:none}.presentation-image-frame{background:#0a0b0e!important;border-color:#00f0ff!important}.presentation-image-label,.presentation-timestamp,.integrity-hash{color:#00f0ff!important}}
+  </style>
+</head>
+<body>
+  <main class="presentation-shell">
+    <header class="presentation-topbar">
+      <div>
+        <div class="presentation-kicker">Forensic Evidence Management System · Court Exhibit</div>
+        <h1 class="presentation-title"><%= caseData.case_no %></h1>
+        <div class="presentation-meta">
+          <span><strong>Case:</strong> <%= caseData.address || 'Not recorded' %></span>
+          <span><strong>Status:</strong> <%= caseData.status %></span>
+          <span><strong>Opened:</strong> <%= caseData.opened_on %></span>
+          <span><strong>Assigned officer:</strong> <%= caseData.officer_name || 'Unassigned' %></span>
+        </div>
+      </div>
+      <nav class="presentation-actions" aria-label="Presentation actions">
+        <a class="cyber-btn cyber-btn-secondary" href="/cases/<%= caseData.case_id %>">← Return to Case</a>
+        <button class="cyber-btn cyber-btn-secondary" type="button" onclick="window.print()">Print exhibit</button>
+      </nav>
+    </header>
+
+    <section class="presentation-section">
+      <h2>Case overview</h2>
+      <p><%= caseData.description || 'No case description was recorded.' %></p>
+      <% if (caseData.latitude !== null && caseData.longitude !== null) { %>
+        <p><strong>Recorded scene coordinates:</strong> <span class="presentation-timestamp"><%= caseData.latitude %>, <%= caseData.longitude %></span></p>
+      <% } %>
+    </section>
+
+    <section class="presentation-section">
+      <h2>Evidence exhibits · original and fingerprint</h2>
+      <% if (!(evidence || []).length) { %>
+        <p>No evidence exhibits are registered for this case.</p>
+      <% } else { %>
+        <div class="presentation-exhibit-grid">
+          <% evidence.forEach(item => { %>
+            <article class="presentation-exhibit">
+              <h3>Evidence #<%= item.evidence_id %> · <%= item.description || 'Unlabeled evidence' %></h3>
+              <div class="presentation-images">
+                <div>
+                  <p class="presentation-image-label">Evidence image</p>
+                  <div class="presentation-image-frame">
+                    <% if (item.photo_path) { %><img src="/evidence-file/<%= item.photo_path %>" alt="Evidence photograph <%= item.evidence_id %>"><% } else { %><span>Image not recorded</span><% } %>
+                  </div>
+                  <p class="presentation-image-label">SHA-256: <%= item.photo_sha256 || 'Not recorded' %></p>
+                </div>
+                <div>
+                  <p class="presentation-image-label">Fingerprint exhibit</p>
+                  <div class="presentation-image-frame">
+                    <% if (item.fingerprint_path) { %><img src="/evidence-file/<%= item.fingerprint_path %>" alt="Fingerprint exhibit <%= item.evidence_id %>"><% } else { %><span>Fingerprint not recorded</span><% } %>
+                  </div>
+                  <p class="presentation-image-label">SHA-256: <%= item.fingerprint_sha256 || 'Not recorded' %></p>
+                </div>
+              </div>
+              <p><strong>Collected:</strong> <%= item.created_at %> · <strong>Laboratory:</strong> <%= item.lab_specialty || 'Not assigned' %></p>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="presentation-section">
+      <h2>Case timeline</h2>
+      <% if (!timeline.length) { %><p>No timeline entries are recorded.</p><% } else { %>
+        <div class="presentation-timeline">
+          <% timeline.forEach(entry => { %>
+            <article class="presentation-timeline-item">
+              <div class="presentation-timestamp"><%= entry.at %> · <%= entry.kind %></div>
+              <p><strong><%= entry.actor %></strong> · <%= entry.detail %></p>
+            </article>
+          <% }) %>
+        </div>
+      <% } %>
+    </section>
+
+    <section class="presentation-section integrity-seal <%= integrity.valid ? '' : 'invalid' %>">
+      <div class="presentation-kicker">Cryptographic audit-chain verification seal</div>
+      <h2><%= integrity.valid ? 'VERIFIED · SHA-256 CHAIN INTACT' : 'WARNING · AUDIT CHAIN VERIFICATION FAILED' %></h2>
+      <p><%= integrity.checked %> audit entries checked at <%= printedAt %>. This seal describes the chain state at the time of presentation generation.</p>
+      <% if (integrity.valid && auditHead) { %>
+        <p><strong>Verified chain head · audit entry #<%= auditHead.audit_id %></strong></p>
+        <p class="integrity-hash"><%= auditHead.entry_hash %></p>
+      <% } %>
+      <% if (!integrity.valid) { %>
+        <p><strong>Invalid chain links:</strong> <%= integrity.invalidRows.length %>. Do not represent this chain as verified.</p>
+      <% } %>
+      <p><strong>Presented by:</strong> <%= printedBy %></p>
+    </section>
+  </main>
+</body>
+</html>

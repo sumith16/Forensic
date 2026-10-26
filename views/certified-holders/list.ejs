@@ -1,0 +1,201 @@
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title"><span class="icon">🎯</span> Certified Firearm Holders</h1>
+    <p class="cyber-page-subtitle">National registry of certified gun holders & verified ballistic serial telemetry</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/certified-holders/create" class="cyber-btn cyber-btn-primary">
+      <span class="icon">➕</span> Register New Holder
+    </a>
+  </div>
+</div>
+
+<!-- Status Filter Tabs with Telemetry Counters -->
+<div class="cyber-tabs fade-in mb-3">
+  <a href="/certified-holders<%= q ? '?q=' + encodeURIComponent(q) : '' %><%= firearmType ? (q ? '&' : '?') + 'type=' + encodeURIComponent(firearmType) : '' %>" 
+     class="cyber-tab <%= !status ? 'active' : '' %>">
+    All <span class="cyber-nav-badge"><%= counts.ALL %></span>
+  </a>
+  <a href="/certified-holders?status=ACTIVE<%= q ? '&q=' + encodeURIComponent(q) : '' %><%= firearmType ? '&type=' + encodeURIComponent(firearmType) : '' %>" 
+     class="cyber-tab <%= status === 'ACTIVE' ? 'active' : '' %>">
+    <span style="color:var(--cyber-green)">●</span> Active <span class="cyber-nav-badge"><%= counts.ACTIVE %></span>
+  </a>
+  <a href="/certified-holders?status=SUSPENDED<%= q ? '&q=' + encodeURIComponent(q) : '' %><%= firearmType ? '&type=' + encodeURIComponent(firearmType) : '' %>" 
+     class="cyber-tab <%= status === 'SUSPENDED' ? 'active' : '' %>">
+    <span style="color:var(--cyber-amber)">●</span> Suspended <span class="cyber-nav-badge"><%= counts.SUSPENDED %></span>
+  </a>
+  <a href="/certified-holders?status=REVOKED<%= q ? '&q=' + encodeURIComponent(q) : '' %><%= firearmType ? '&type=' + encodeURIComponent(firearmType) : '' %>" 
+     class="cyber-tab <%= status === 'REVOKED' ? 'active' : '' %>">
+    <span style="color:var(--cyber-magenta)">●</span> Revoked <span class="cyber-nav-badge"><%= counts.REVOKED %></span>
+  </a>
+  <a href="/certified-holders?status=EXPIRED<%= q ? '&q=' + encodeURIComponent(q) : '' %><%= firearmType ? '&type=' + encodeURIComponent(firearmType) : '' %>" 
+     class="cyber-tab <%= status === 'EXPIRED' ? 'active' : '' %>">
+    <span style="color:var(--text-muted)">●</span> Expired <span class="cyber-nav-badge"><%= counts.EXPIRED %></span>
+  </a>
+</div>
+
+<!-- Search & Query Filter Bar -->
+<div class="cyber-card fade-in mb-3" style="padding: 16px 20px;">
+  <form method="GET" action="/certified-holders" class="d-flex gap-2 flex-wrap align-center">
+    <% if (status) { %>
+      <input type="hidden" name="status" value="<%= status %>">
+    <% } %>
+    <div style="flex: 2; min-width: 240px;">
+      <input type="text" name="q" class="cyber-form-input" 
+             placeholder="Search by license #, serial #, holder name, or make/model..." 
+             value="<%= q %>">
+    </div>
+    <div style="flex: 1; min-width: 170px;">
+      <select name="type" class="cyber-form-select">
+        <option value="">All Firearm Types</option>
+        <option value="Handgun" <%= firearmType === 'Handgun' ? 'selected' : '' %>>Handgun</option>
+        <option value="Rifle" <%= firearmType === 'Rifle' ? 'selected' : '' %>>Rifle</option>
+        <option value="Shotgun" <%= firearmType === 'Shotgun' ? 'selected' : '' %>>Shotgun</option>
+        <option value="Semi-Automatic" <%= firearmType === 'Semi-Automatic' ? 'selected' : '' %>>Semi-Automatic</option>
+        <option value="Revolver" <%= firearmType === 'Revolver' ? 'selected' : '' %>>Revolver</option>
+      </select>
+    </div>
+    <div class="d-flex gap-1">
+      <button type="submit" class="cyber-btn cyber-btn-primary">
+        <span class="icon">🔍</span> Search
+      </button>
+      <% if (q || firearmType || status) { %>
+        <a href="/certified-holders" class="cyber-btn cyber-btn-secondary" title="Clear all filters">Reset</a>
+      <% } %>
+    </div>
+  </form>
+</div>
+
+<!-- Certified Firearm Holders Table -->
+<div class="cyber-card fade-in">
+  <% if (holders.length === 0) { %>
+    <div class="cyber-empty-state" style="padding: 50px 20px;">
+      <div class="icon">🎯</div>
+      <p style="font-size: 16px; font-weight: 600; color: var(--text-primary); margin-bottom: 6px;">No certified holders found</p>
+      <p class="text-sm text-muted">
+        <% if (q || status || firearmType) { %>
+          No records match your search criteria. Try modifying your filters.
+        <% } else { %>
+          No certified firearm holders are registered in the registry.
+        <% } %>
+      </p>
+      <div class="d-flex gap-2 justify-center mt-3">
+        <% if (q || status || firearmType) { %>
+          <a href="/certified-holders" class="cyber-btn cyber-btn-secondary">Clear Filters</a>
+        <% } %>
+        <a href="/certified-holders/create" class="cyber-btn cyber-btn-primary">➕ Register Holder</a>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="cyber-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>License Number</th>
+            <th>Holder Details</th>
+            <th>Firearm Weapon</th>
+            <th>Serial Number</th>
+            <th>Authority & Validity</th>
+            <th>Status</th>
+            <th style="text-align: right;">Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% holders.forEach((h, i) => { %>
+            <tr class="fade-in fade-in-delay-<%= Math.min(i+1, 5) %>">
+              <td class="font-mono text-accent font-bold" style="white-space: nowrap;">
+                <a href="/certified-holders/<%= h.id %>" class="text-accent" style="text-decoration: underline;">
+                  <%= h.license_number %>
+                </a>
+              </td>
+              <td>
+                <a href="/certified-holders/<%= h.id %>" class="font-bold" style="color:var(--text-primary); display:block;">
+                  <%= h.holder_full_name %>
+                </a>
+                <div class="text-sm text-muted" style="margin-top: 2px;">
+                  📞 <%= h.contact_number %>
+                </div>
+                <div class="text-sm text-muted truncate" style="max-width: 220px;" title="<%= h.registered_address %>">
+                  📍 <%= h.registered_address %>
+                </div>
+              </td>
+              <td>
+                <div class="font-bold" style="color: var(--text-primary);">
+                  <%= h.firearm_make_model %>
+                </div>
+                <div class="d-flex gap-1 align-center mt-1">
+                  <span class="cyber-badge cyber-badge-sm cyber-badge-officer"><%= h.firearm_type %></span>
+                  <span class="text-sm text-muted font-mono"><%= h.caliber %></span>
+                </div>
+              </td>
+              <td class="font-mono">
+                <span class="cyber-badge cyber-badge-sm mono-id">
+                  <%= h.serial_number %>
+                </span>
+              </td>
+              <td>
+                <div class="text-sm" style="color: var(--text-secondary); max-width: 190px;" title="<%= h.issuing_authority %>">
+                  <%= h.issuing_authority %>
+                </div>
+                <div class="text-sm font-mono text-muted" style="margin-top: 3px;">
+                  Exp: <span style="<%= new Date(h.expiry_date) < new Date() ? 'color: var(--cyber-magenta); font-weight: bold;' : '' %>"><%= h.expiry_date %></span>
+                </div>
+              </td>
+              <td>
+                <span class="cyber-badge cyber-badge-<%= h.status.toLowerCase() %>">
+                  <% if (h.status === 'ACTIVE') { %>🟢<% } %>
+                  <% if (h.status === 'SUSPENDED') { %>🟡<% } %>
+                  <% if (h.status === 'REVOKED') { %>🔴<% } %>
+                  <% if (h.status === 'EXPIRED') { %>⚪<% } %>
+                  <%= h.status %>
+                </span>
+              </td>
+              <td style="text-align: right; white-space: nowrap;">
+                <a href="/certified-holders/<%= h.id %>" class="cyber-btn cyber-btn-ghost cyber-btn-sm" title="View Full Dossier">
+                  Dossier →
+                </a>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Server-Side Pagination Bar -->
+    <div class="cyber-pagination">
+      <div class="cyber-pagination-info">
+        Showing <span class="font-mono text-accent"><%= total === 0 ? 0 : (page - 1) * limit + 1 %></span> to 
+        <span class="font-mono text-accent"><%= Math.min(page * limit, total) %></span> of 
+        <span class="font-mono text-accent"><%= total %></span> certified holders
+      </div>
+
+      <% if (totalPages > 1) { 
+        function makePageUrl(p) {
+          const params = new URLSearchParams();
+          if (p > 1) params.set('page', p);
+          if (q) params.set('q', q);
+          if (status) params.set('status', status);
+          if (firearmType) params.set('type', firearmType);
+          const qs = params.toString();
+          return '/certified-holders' + (qs ? '?' + qs : '');
+        }
+      %>
+        <div class="cyber-pagination-controls">
+          <a href="<%= makePageUrl(page - 1) %>" class="cyber-page-btn <%= page <= 1 ? 'disabled' : '' %>" title="Previous Page">
+            ‹ Prev
+          </a>
+
+          <% for (let p = Math.max(1, page - 2); p <= Math.min(totalPages, page + 2); p++) { %>
+            <a href="<%= makePageUrl(p) %>" class="cyber-page-btn <%= p === page ? 'active' : '' %>">
+              <%= p %>
+            </a>
+          <% } %>
+
+          <a href="<%= makePageUrl(page + 1) %>" class="cyber-page-btn <%= page >= totalPages ? 'disabled' : '' %>" title="Next Page">
+            Next ›
+          </a>
+        </div>
+      <% } %>
+    </div>
+  <% } %>
+</div>

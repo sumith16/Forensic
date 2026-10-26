@@ -1,0 +1,137 @@
+<div data-selected-case="<%= selectedCaseId %>">
+  <style>
+    :root{color-scheme:dark;--void:#05050a;--panel:rgba(13,15,24,.88);--panel-strong:#0c0e16;--cyan:#00f0ff;--magenta:#ff0055;--amber:#ffd166;--text:#ecfaff;--muted:#8ca4b4;--line:rgba(0,240,255,.25);--mono:"JetBrains Mono",Consolas,monospace;--sans:Inter,Segoe UI,sans-serif}
+    *{box-sizing:border-box}
+    body{min-height:100vh;margin:0;padding:0 0 92px;background:radial-gradient(ellipse at 50% -20%,rgba(0,240,255,.09),transparent 55%),linear-gradient(rgba(0,240,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(0,240,255,.025) 1px,transparent 1px),var(--void);background-size:auto,36px 36px,36px 36px,auto;color:var(--text);font-family:var(--sans)}
+    body:before{position:fixed;inset:0;z-index:-1;pointer-events:none;background:repeating-linear-gradient(transparent 0 3px,rgba(0,0,0,.12) 4px);content:""}
+    button,input,select{font:inherit}
+    button,a,select{touch-action:manipulation}
+    a{color:var(--cyan)}
+    .topbar{position:relative;z-index:10;display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:76px;padding:12px clamp(18px,4vw,54px);border-bottom:1px solid var(--line);background:rgba(5,5,10,.91);backdrop-filter:blur(16px)}
+    .brand{display:flex;align-items:center;gap:13px;min-width:max-content}
+    .brand-mark{width:39px;height:39px;object-fit:contain;filter:drop-shadow(0 0 10px rgba(0,240,255,.5))}
+    .brand-name{font-weight:700;letter-spacing:.14em}
+    .brand-mode{display:block;margin-top:4px;color:var(--muted);font:10px var(--mono);letter-spacing:.12em}
+    .topbar-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+    .select-wrap{display:grid;gap:5px;color:var(--muted);font:10px var(--mono);letter-spacing:.09em}
+    select,.field-input{width:min(320px,60vw);min-height:42px;padding:9px 12px;border:1px solid var(--line);border-radius:4px;outline:none;background:#080a11;color:var(--text)}
+    select:focus,.field-input:focus{border-color:var(--cyan);box-shadow:0 0 14px rgba(0,240,255,.15)}
+    .btn{position:relative;display:inline-flex;min-height:42px;align-items:center;justify-content:center;gap:8px;padding:9px 16px;border:1px solid var(--cyan);border-radius:3px;background:rgba(0,240,255,.09);color:var(--cyan);font:600 11px var(--mono);letter-spacing:.08em;text-decoration:none;text-transform:uppercase;cursor:pointer;transition:background .18s,box-shadow .18s,transform .18s;clip-path:polygon(0 0,calc(100% - 9px) 0,100% 9px,100% 100%,0 100%)}
+    .btn:hover:not(:disabled){transform:translateY(-1px);background:rgba(0,240,255,.17);box-shadow:0 0 18px rgba(0,240,255,.22)}
+    .btn:disabled{opacity:.48;cursor:wait}
+    .btn.magenta{border-color:var(--magenta);background:rgba(255,0,85,.08);color:#ff7aa5}
+    .btn.magenta:hover:not(:disabled){background:rgba(255,0,85,.16);box-shadow:0 0 18px rgba(255,0,85,.2)}
+    .page{width:min(1500px,100%);margin:0 auto;padding:34px clamp(18px,4vw,54px)}
+    .eyebrow{color:var(--cyan);font:11px var(--mono);letter-spacing:.2em;text-transform:uppercase}
+    h1{margin:10px 0 8px;font-size:clamp(27px,4vw,42px);letter-spacing:-.04em}
+    .intro{max-width:780px;margin:0;color:var(--muted);line-height:1.7}
+    .notice{position:relative;margin:24px 0;padding:15px 18px;border:1px solid rgba(255,209,102,.58);background:rgba(255,209,102,.075);color:#ffe3a3;font:600 12px/1.65 var(--mono);box-shadow:0 0 22px rgba(255,209,102,.08);clip-path:polygon(0 0,calc(100% - 12px) 0,100% 12px,100% 100%,0 100%)}
+    .workspace{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:22px}
+    .panel{position:relative;min-width:0;padding:22px;border:1px solid var(--line);background:var(--panel);box-shadow:inset 0 0 30px rgba(0,240,255,.025),0 14px 45px rgba(0,0,0,.22);backdrop-filter:blur(12px);clip-path:polygon(0 0,calc(100% - 15px) 0,100% 15px,100% 100%,0 100%)}
+    .panel:before{position:absolute;top:0;left:0;width:64px;height:2px;background:var(--cyan);box-shadow:0 0 12px var(--cyan);content:""}
+    .panel h2{margin:2px 0 8px;font-size:17px}
+    .panel p{margin:0 0 18px;color:var(--muted);font-size:13px;line-height:1.65}
+    .upload-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+    .upload-slot{display:grid;gap:8px;min-height:128px;align-content:center;padding:16px;border:1px dashed rgba(0,240,255,.35);background:rgba(0,240,255,.025)}
+    .upload-slot label{color:var(--muted);font:10px var(--mono);letter-spacing:.1em;text-transform:uppercase}
+    .upload-slot input{width:100%;max-width:100%;color:var(--muted);font-size:11px}
+    input[type=file]::file-selector-button{margin-right:8px;padding:7px 9px;border:1px solid rgba(0,240,255,.42);background:#0a1017;color:var(--cyan);font:10px var(--mono);cursor:pointer}
+    .panel .btn{width:100%;margin-top:14px}
+    .status{min-height:24px;margin-top:12px;color:var(--muted);font:11px/1.6 var(--mono)}
+    .status.error{color:#ff7aa5}
+    .status.success{color:#83ffd0}
+    .results-head{display:flex;align-items:end;justify-content:space-between;gap:15px;margin:42px 0 16px}
+    .results-head h2{margin:0;font-size:20px}
+    .results-meta{color:var(--muted);font:11px var(--mono)}
+    .results-head{scroll-margin-top:82px}
+    .results-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:14px}
+    .result-card{display:grid;gap:12px;min-width:0;padding:14px;border:1px solid rgba(0,240,255,.2);background:rgba(10,12,19,.9);color:var(--text)}
+    .result-images{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .result-image{display:grid;grid-template-rows:minmax(150px,240px) auto;min-width:0;margin:0;border:1px solid rgba(0,240,255,.15);background:#05070d}
+    .result-image img{display:block;width:100%;height:100%;min-height:150px;object-fit:contain;background:#020307}
+    .result-image figcaption{padding:8px;color:var(--muted);font:10px/1.5 var(--mono);text-align:center}
+    .result-details{display:flex;align-items:center;justify-content:space-between;gap:12px}
+    .score{align-self:start;color:var(--cyan);font:700 22px var(--mono);text-shadow:0 0 12px rgba(0,240,255,.35)}
+    .tier{align-self:center;padding:4px 6px;border:1px solid rgba(0,240,255,.34);color:var(--cyan);font:9px var(--mono);letter-spacing:.06em}
+    .tier.review{border-color:rgba(255,209,102,.5);color:var(--amber)}
+    .tier.low{border-color:rgba(255,0,85,.45);color:#ff7aa5}
+    .empty{grid-column:1/-1;padding:28px;border:1px dashed rgba(0,240,255,.2);color:var(--muted);text-align:center;line-height:1.7}
+    .warning-fixed{position:fixed;right:0;bottom:0;left:0;z-index:12;padding:12px 18px;border-top:1px solid rgba(255,209,102,.48);background:rgba(15,12,5,.96);color:#ffe3a3;text-align:center;font:600 11px/1.5 var(--mono);box-shadow:0 -8px 32px rgba(0,0,0,.35);backdrop-filter:blur(12px)}
+    @media(max-width:820px){.workspace{grid-template-columns:1fr}.topbar{align-items:flex-start}.topbar-actions{gap:7px}.select-wrap select{width:min(240px,54vw)}.brand-mode{display:none}}
+    @media(max-width:560px){.topbar{position:relative;display:grid}.topbar-actions{justify-content:stretch}.select-wrap,.select-wrap select{width:100%}.topbar-actions>.btn{width:100%}.upload-grid{grid-template-columns:1fr}.result-image{grid-template-rows:minmax(120px,190px) auto}.result-image img{min-height:120px}.warning-fixed{font-size:9px}.results-head{align-items:start;flex-direction:column}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+  </style>
+  <header class="topbar">
+    <a class="brand" href="/cases" aria-label="Return to FEMIS cases">
+      <img class="brand-mark" src="/images/logo.png" alt="">
+      <span><span class="brand-name">FEMIS</span><span class="brand-mode">FORENSIC MATCH MATRIX</span></span>
+    </a>
+    <div class="topbar-actions">
+      <label class="select-wrap" for="matrixCase">
+        TARGET CASE
+        <select id="matrixCase">
+          <option value="">Select case for matrix</option>
+          <% cases.forEach((caseRecord) => { %>
+            <option value="<%= caseRecord.case_id %>" <%= selectedCaseId === caseRecord.case_id ? 'selected' : '' %>><%= caseRecord.case_no %> — <%= caseRecord.address %></option>
+          <% }) %>
+        </select>
+      </label>
+      <button id="runMatrix" class="btn" type="button">[ RUN MATRIX CROSS-COMPARE ]</button>
+    </div>
+  </header>
+
+  <section class="page">
+    <div class="eyebrow">Visual feature analysis / local inference</div>
+    <h1>Evidence Match Matrix</h1>
+    <p class="intro">Compare evidence photos within a case or submit two images for a general visual-feature comparison. Image embeddings are generated by a locally hosted CLIP-compatible model; source images are not sent to an external inference API.</p>
+
+    <aside class="notice" role="note">[!] FORENSIC NOTICE: Automated visual similarity scores are investigative leads only and do not establish identity. Human forensic examiner verification required.</aside>
+
+    <section class="workspace" aria-label="Image comparison tools">
+      <article class="panel">
+        <div class="eyebrow">01 / Single comparison</div>
+        <h2>General Visual Feature Comparison</h2>
+        <p>Upload a reference image and a sample image. The same local image-embedding model processes both images and returns a cosine-similarity score. This is a non-evidentiary investigative lead.</p>
+        <form id="singleCompareForm" enctype="multipart/form-data">
+          <div class="upload-grid">
+            <div class="upload-slot">
+              <label for="referenceImage">Reference image</label>
+              <input id="referenceImage" name="reference" type="file" accept=".jpg,.jpeg,.png,.bmp,.webp,image/jpeg,image/png,image/bmp,image/webp" required>
+            </div>
+            <div class="upload-slot">
+              <label for="sampleImage">Sample image</label>
+              <input id="sampleImage" name="sample" type="file" accept=".jpg,.jpeg,.png,.bmp,.webp,image/jpeg,image/png,image/bmp,image/webp" required>
+            </div>
+          </div>
+          <button class="btn magenta" type="submit">Compare visual features</button>
+          <div id="singleStatus" class="status" role="status" aria-live="polite"></div>
+        </form>
+      </article>
+
+      <article class="panel">
+        <div class="eyebrow">02 / Case-wide matrix</div>
+        <h2>Evidence Photo Cross-Comparison</h2>
+        <p>Run an all-pairs comparison across every evidence photo in the selected case. Results are sorted by cosine similarity and cached by image content; changed or removed photos invalidate their affected cached pairs.</p>
+        <div class="status">Uses only case evidence records with a stored photo. Officer accounts can process only cases assigned to them.</div>
+        <div id="matrixStatus" class="status" role="status" aria-live="polite"></div>
+      </article>
+    </section>
+
+    <section aria-labelledby="resultsTitle">
+      <div class="results-head">
+        <div>
+          <div class="eyebrow">03 / Analysis output</div>
+          <h2 id="resultsTitle">Comparison results</h2>
+        </div>
+        <div id="resultsMeta" class="results-meta">No analysis run yet</div>
+      </div>
+      <div id="resultsGrid" class="results-grid" aria-live="polite">
+        <div class="empty">Select a case and run the matrix comparison, or compare two images above.</div>
+      </div>
+    </section>
+  </section>
+
+  <aside class="warning-fixed" role="note">[!] FORENSIC NOTICE: Automated visual similarity scores are investigative leads only and do not establish identity. Human forensic examiner verification required.</aside>
+
+  <script src="/assets/js/matching.js?v=20261026-inline-results" defer></script>
+</div>

@@ -1,0 +1,166 @@
+<div class="breadcrumb">
+  <a href="/certified-holders">Certified Holders</a>
+  <span class="sep">›</span>
+  <span class="text-accent">Register New Holder</span>
+</div>
+
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title"><span class="icon">🎯</span> Register Certified Firearm Holder</h1>
+    <p class="cyber-page-subtitle">Intake verified weapon owner credentials and certified ballistic telemetry</p>
+  </div>
+  <div>
+    <a href="/certified-holders" class="cyber-btn cyber-btn-secondary">← Back to Directory</a>
+  </div>
+</div>
+
+<% if (typeof errorMessage !== 'undefined' && errorMessage) { %>
+  <div class="cyber-alert cyber-alert-error fade-in mb-3">
+    ⚠️ <%= errorMessage %>
+  </div>
+<% } %>
+
+<form method="POST" action="/certified-holders/create" id="holderForm" class="fade-in">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <!-- Section 1: Holder Personal & Identity Telemetry -->
+  <div class="cyber-card mb-3">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">👤</span> Holder Identity & Contact Information</h3>
+      <span class="text-sm text-muted">Mandatory verification data</span>
+    </div>
+
+    <div class="form-row">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Full Name of Certified Holder *</label>
+        <input type="text" name="holder_full_name" class="cyber-form-input" 
+               placeholder="e.g., Col. Rajesh Sharma (Retd.) or Samantha Rao" 
+               value="<%= (formData && formData.holder_full_name) || '' %>" required>
+      </div>
+
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Contact / Mobile Number *</label>
+        <input type="tel" name="contact_number" class="cyber-form-input" 
+               placeholder="e.g., +91 98450 12345" 
+               value="<%= (formData && formData.contact_number) || '' %>" required>
+      </div>
+    </div>
+
+    <div class="cyber-form-group">
+      <label class="cyber-form-label">Registered Residential / Official Address *</label>
+      <textarea name="registered_address" class="cyber-form-textarea" rows="2" 
+                placeholder="Full address where firearm is legally stored..." required><%= (formData && formData.registered_address) || '' %></textarea>
+      <span class="text-sm text-muted" style="margin-top: 4px; display: block;">Address verified under local police station jurisdiction.</span>
+    </div>
+  </div>
+
+  <!-- Section 2: Firearm Weapon Telemetry -->
+  <div class="cyber-card mb-3">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">🔫</span> Firearm Weapon Specification</h3>
+      <span class="text-sm text-muted">Ballistic profile & serial markers</span>
+    </div>
+
+    <div class="form-row">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Firearm Classification / Type *</label>
+        <select name="firearm_type" class="cyber-form-select" required>
+          <option value="">Select Weapon Category</option>
+          <option value="Handgun" <%= (formData && formData.firearm_type === 'Handgun') ? 'selected' : '' %>>Handgun (Pistol / Compact)</option>
+          <option value="Rifle" <%= (formData && formData.firearm_type === 'Rifle') ? 'selected' : '' %>>Rifle (Bolt-Action / Precision)</option>
+          <option value="Shotgun" <%= (formData && formData.firearm_type === 'Shotgun') ? 'selected' : '' %>>Shotgun (Break-Action / Pump)</option>
+          <option value="Semi-Automatic" <%= (formData && formData.firearm_type === 'Semi-Automatic') ? 'selected' : '' %>>Semi-Automatic Tactical</option>
+          <option value="Revolver" <%= (formData && formData.firearm_type === 'Revolver') ? 'selected' : '' %>>Revolver (Cylinder)</option>
+        </select>
+      </div>
+
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Firearm Make & Model *</label>
+        <input type="text" name="firearm_make_model" class="cyber-form-input" 
+               placeholder="e.g., Glock 19 Gen 5, Beretta 92FS, Colt 1911" 
+               value="<%= (formData && formData.firearm_make_model) || '' %>" required>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Weapon Serial Number *</label>
+        <input type="text" name="serial_number" class="cyber-form-input font-mono" 
+               placeholder="e.g., GLK-918237" 
+               value="<%= (formData && formData.serial_number) || '' %>" 
+               style="text-transform: uppercase;" required>
+        <span class="text-sm text-muted" style="margin-top: 4px; display: block;">Must be unique across ballistics registry.</span>
+      </div>
+
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Caliber / Chambering *</label>
+        <input type="text" name="caliber" class="cyber-form-input font-mono" 
+               placeholder="e.g., 9x19mm Parabellum, .45 ACP, 12 Gauge, .308 Win" 
+               value="<%= (formData && formData.caliber) || '' %>" required>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Licensing & Legal Telemetry -->
+  <div class="cyber-card mb-3">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">📜</span> Licensing & Regulatory Authorization</h3>
+      <span class="text-sm text-muted">Legal validity credentials</span>
+    </div>
+
+    <div class="form-row">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Arms License Number *</label>
+        <input type="text" name="license_number" class="cyber-form-input font-mono" 
+               placeholder="e.g., IND-ARM-2024-99812" 
+               value="<%= (formData && formData.license_number) || '' %>" 
+               style="text-transform: uppercase;" required>
+      </div>
+
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Issuing Authority *</label>
+        <input type="text" name="issuing_authority" class="cyber-form-input" 
+               placeholder="e.g., Ministry of Home Affairs / Commissioner of Police" 
+               value="<%= (formData && formData.issuing_authority) || '' %>" required>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Issue Date *</label>
+        <input type="date" name="issue_date" class="cyber-form-input font-mono" 
+               value="<%= (formData && formData.issue_date) || '' %>" required>
+      </div>
+
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Expiry Date *</label>
+        <input type="date" name="expiry_date" class="cyber-form-input font-mono" 
+               value="<%= (formData && formData.expiry_date) || '' %>" required>
+      </div>
+
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Regulatory Status *</label>
+        <select name="status" class="cyber-form-select" required>
+          <option value="ACTIVE" <%= (!formData || formData.status === 'ACTIVE' || !formData.status) ? 'selected' : '' %>>🟢 ACTIVE — Certified & Compliant</option>
+          <option value="SUSPENDED" <%= (formData && formData.status === 'SUSPENDED') ? 'selected' : '' %>>🟡 SUSPENDED — Temporary Hold / Inquiry</option>
+          <option value="REVOKED" <%= (formData && formData.status === 'REVOKED') ? 'selected' : '' %>>🔴 REVOKED — Barred / Seizure Order</option>
+          <option value="EXPIRED" <%= (formData && formData.status === 'EXPIRED') ? 'selected' : '' %>>⚪ EXPIRED — Overdue for Renewal</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="cyber-form-group">
+      <label class="cyber-form-label">Investigation / Verification Notes (Optional)</label>
+      <textarea name="notes" class="cyber-form-textarea" rows="3" 
+                placeholder="Quota details, range shooting certification, background check notes, special endorsements..."><%= (formData && formData.notes) || '' %></textarea>
+    </div>
+  </div>
+
+  <!-- Form Actions -->
+  <div class="d-flex justify-between align-center mt-3" style="padding-bottom: 24px;">
+    <a href="/certified-holders" class="cyber-btn cyber-btn-secondary">Cancel</a>
+    <button type="submit" class="cyber-btn cyber-btn-primary" style="padding: 10px 24px; font-size: 14px;">
+      <span class="icon">💾</span> Register Certified Holder
+    </button>
+  </div>
+</form>

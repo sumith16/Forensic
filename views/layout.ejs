@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="csrf-token" content="<%= csrfToken %>">
+  <title>FEMIS – Forensic Evidence Management System</title>
+  <meta name="description" content="Forensic Evidence Management & Investigation System for case tracking, evidence management, and forensic analysis">
+  <meta name="theme-color" content="#02040a">
+  <link rel="manifest" href="/manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/style.css?v=20261025-watermark">
+  <link rel="icon" type="image/x-icon" href="/images/icon.ico">
+  <link rel="icon" type="image/png" href="/images/logo.png">
+</head>
+<body>
+  <% if (session && session.uid) { %>
+  <div class="cyber-app">
+    <%- include('partials/sidebar') %>
+    <button class="cyber-sidebar-scrim" type="button" data-sidebar-close aria-label="Close navigation menu" tabindex="-1"></button>
+    <main class="cyber-main-content">
+      <header class="cyber-workspace-header">
+        <div class="cyber-workspace-context">
+          <button
+            class="cyber-mobile-menu-btn"
+            type="button"
+            aria-label="Open navigation menu"
+            aria-controls="appSidebar"
+            aria-expanded="false"
+            data-sidebar-toggle
+          >☰</button>
+          <span class="cyber-workspace-indicator" aria-hidden="true"></span>
+          <span>Forensic operations</span>
+        </div>
+        <div class="cyber-workspace-user">
+          <div class="cyber-workspace-user-copy">
+            <div class="cyber-workspace-user-name"><%= session.username || 'User' %></div>
+            <div class="cyber-workspace-user-role"><%= session.role || '' %></div>
+          </div>
+          <div class="cyber-workspace-actions">
+            <button class="cyber-btn cyber-btn-secondary cyber-btn-sm" type="button" data-open-password>Change password</button>
+            <form method="POST" action="/auth/logout">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+              <button type="submit" class="cyber-btn cyber-btn-ghost cyber-btn-sm" aria-label="Sign out">Sign out</button>
+            </form>
+          </div>
+        </div>
+      </header>
+      <div class="cyber-workspace-content">
+        <% if (query && query.success) { %>
+          <div class="cyber-alert cyber-alert-success fade-in" role="status"><%= query.success %></div>
+        <% } %>
+        <% if (query && query.error) { %>
+          <div class="cyber-alert cyber-alert-error fade-in" role="alert"><%= query.error %></div>
+        <% } %>
+        <%- body %>
+      </div>
+    </main>
+  </div>
+  <% } else { %>
+    <%- body %>
+  <% } %>
+  <script src="/assets/js/app.js"></script>
+  <script src="/assets/js/pwa.js"></script>
+</body>
+</html>

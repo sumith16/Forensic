@@ -1,0 +1,36 @@
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title">Local Case Search</h1>
+    <p class="cyber-page-subtitle">Ask questions about indexed cases, evidence descriptions, forensic results, and status history.</p>
+  </div>
+</div>
+<section class="cyber-card">
+  <form method="POST" action="/search">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+    <div class="cyber-form-group">
+      <label for="caseQuery" class="cyber-form-label">Question</label>
+      <textarea id="caseQuery" name="query" class="cyber-form-input" rows="3" maxlength="500" required placeholder="Find cases involving firearm matches in sector 4"></textarea>
+    </div>
+    <button class="cyber-btn cyber-btn-primary" type="submit">Search local case records</button>
+  </form>
+</section>
+<% if (error) { %>
+  <div class="cyber-alert cyber-alert-error mt-3" role="cyber-alert"><%= error %></div>
+<% } %>
+<% if (result) { %>
+  <section class="cyber-card mt-3">
+    <h2 class="cyber-card-title">Summary</h2>
+    <p style="white-space:pre-wrap"><%= result.answer %></p>
+    <h3 class="mt-3">Sources</h3>
+    <% if (!result.citations.length) { %>
+      <p class="text-muted">No case citations were returned.</p>
+    <% } else { %>
+      <ul>
+        <% result.citations.forEach(source => { %>
+          <li><a href="/cases/<%= encodeURIComponent(source.case_id) %>">Case <%= source.case_no %></a> — <%= source.section.replaceAll('_', ' ') %></li>
+        <% }) %>
+      </ul>
+    <% } %>
+    <p class="text-sm text-muted mt-3">AI-generated summaries can be incomplete or inaccurate. Verify all cited records directly in the case file.</p>
+  </section>
+<% } %>

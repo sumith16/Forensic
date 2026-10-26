@@ -1,0 +1,99 @@
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title"><span class="icon">🗺️</span> GIS Crime Scene Map</h1>
+    <p class="cyber-page-subtitle">Geotagged case locations and evidence collection points</p>
+  </div>
+  <a href="/cases" class="cyber-btn cyber-btn-secondary">← Case Registry</a>
+</div>
+
+<div class="cyber-card map-shell fade-in">
+  <div class="map-toolbar">
+    <div><span class="pulse-dot amber"></span> <strong id="mapPointCount">Loading mapped locations…</strong></div>
+    <div class="map-legend"><span class="map-legend-case"></span> Cases <span class="map-legend-evidence"></span> Evidence items</div>
+  </div>
+  <div id="map" class="crime-map" role="region" aria-label="Map of geotagged cases and evidence"></div>
+  <div id="mapEmpty" class="map-empty hidden">
+    <strong>No geotagged records</strong>
+    <span>Add valid coordinates to cases or evidence to populate this map.</span>
+  </div>
+</div>
+
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>
+  (async function () {
+    const mapElement = document.getElementById('map');
+    if (!window.L) {
+      document.getElementById('mapPointCount').textContent = 'Map library could not be loaded.';
+      return;
+    }
+
+    const map = L.map(mapElement, { zoomControl: true }).setView([12.9716, 77.5946], 6);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+      maxZoom: 19
+    }).addTo(map);
+
+    const countElement = document.getElementById('mapPointCount');
+    const emptyElement = document.getElementById('mapEmpty');
+    try {
+      const response = await fetch('/cases/api/map-data', { headers: { Accept: 'application/json' } });
+      if (!response.ok) throw new Error('Map data could not be loaded.');
+      const records = await response.json();
+      if (!Array.isArray(records)) throw new Error('Map data has an invalid response format.');
+      countElement.textContent = `${records.length} geotagged location${records.length === 1 ? '' : 's'}`;
+      if (!records.length) {
+        emptyElement.classList.remove('hidden');
+        return;
+      }
+
+      const bounds = [];
+      records.forEach((record) => {
+        const isEvidence = record.point_type === 'EVIDENCE';
+        const marker = L.circleMarker([record.latitude, record.longitude], {
+          radius: isEvidence ? 7 : 9,
+          color: isEvidence ? '#00bcd4' : '#007acc',
+          fillColor: isEvidence ? '#00bcd4' : '#007acc',
+          fillOpacity: 0.84,
+          weight: 2
+        }).addTo(map);
+
+        const dossier = document.createElement('div');
+        dossier.className = 'map-popup';
+        const heading = document.createElement('strong');
+        heading.textContent = record.case_no;
+        dossier.appendChild(heading);
+
+        const title = document.createElement('div');
+        title.className = 'map-popup-title';
+        title.textContent = record.title || 'Untitled case';
+        dossier.appendChild(title);
+
+        const status = document.createElement('span');
+        status.className = `cyber-map-status map-status-${String(record.status || '').toLowerCase()}`;
+        status.textContent = record.status || 'Unknown status';
+        dossier.appendChild(status);
+
+        const metadata = document.createElement('p');
+        metadata.textContent = `${isEvidence ? `Evidence item #${record.evidence_id}` : 'Case location'} · ${record.evidence_count} evidence item(s)`;
+        dossier.appendChild(metadata);
+
+        const detailsLink = document.createElement('a');
+        detailsLink.href = `/cases/${encodeURIComponent(record.case_id)}`;
+        detailsLink.className = 'map-dossier-link';
+        detailsLink.textContent = 'Open case dossier →';
+        dossier.appendChild(detailsLink);
+
+        marker.bindPopup(dossier);
+        bounds.push([record.latitude, record.longitude]);
+      });
+
+      if (bounds.length === 1) map.setView(bounds[0], 13);
+      else map.fitBounds(bounds, { padding: [30, 30], maxZoom: 12 });
+    } catch (error) {
+      countElement.textContent = error.message;
+      countElement.classList.add('text-danger');
+      console.error('Crime-scene map:', error);
+    }
+  })();
+</script>

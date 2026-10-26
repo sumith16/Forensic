@@ -1,0 +1,41 @@
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title">Audit Integrity Verification</h1>
+    <p class="cyber-page-subtitle">Recalculate the SHA-256 audit chain from its GENESIS entry.</p>
+  </div>
+</div>
+
+<section class="cyber-card">
+  <p>Each audit row is linked to the previous row. Historical audit records are protected from updates and deletion by SQLite triggers.</p>
+  <button class="cyber-btn cyber-btn-primary mt-3" id="verifyIntegrity" type="button">Verify audit chain</button>
+  <div id="integrityResult" class="mt-3" aria-live="polite"></div>
+</section>
+<script>
+  document.getElementById('verifyIntegrity').addEventListener('click', async function () {
+    const output = document.getElementById('integrityResult');
+    this.disabled = true;
+    output.textContent = 'Checking the complete audit chain…';
+    try {
+      const response = await fetch('/admin/api/audit-integrity', { headers: { Accept: 'application/json' } });
+      const result = await response.json();
+      output.textContent = result.valid
+        ? `Integrity verified. Checked ${result.checked} audit record(s).`
+        : `Integrity check failed. ${result.invalidRows.length} record(s) did not verify.`;
+      output.className = `mt-3 cyber-alert ${result.valid ? 'cyber-alert-success' : 'cyber-alert-error'}`;
+      if (!result.valid) {
+        const list = document.createElement('ul');
+        for (const row of result.invalidRows) {
+          const item = document.createElement('li');
+          item.textContent = `Audit record #${row.audit_id}: stored hashes do not match the calculated chain.`;
+          list.appendChild(item);
+        }
+        output.appendChild(list);
+      }
+    } catch (error) {
+      output.textContent = 'Could not complete the integrity check. Please retry or inspect the server logs.';
+      output.className = 'mt-3 cyber-alert cyber-alert-error';
+    } finally {
+      this.disabled = false;
+    }
+  });
+</script>

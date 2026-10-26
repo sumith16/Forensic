@@ -1,0 +1,76 @@
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title">Cases</h1>
+    <p class="cyber-page-subtitle"><%= cases.length %> case<%= cases.length !== 1 ? 's' : '' %> found</p>
+  </div>
+  <div class="d-flex gap-2">
+    <% if (session.role === 'FORENSIC' || session.role === 'ADMIN' || session.role === 'OFFICER') { %>
+      <a href="/cases/new/create" class="cyber-btn cyber-btn-primary">New case</a>
+    <% } %>
+  </div>
+</div>
+
+<!-- Status Filter Tabs -->
+<div class="cyber-tabs fade-in">
+  <a href="/cases" class="cyber-tab <%= !query.status ? 'active' : '' %>" <%= !query.status ? 'aria-current="page"' : '' %>>All cases</a>
+  <a href="/cases?status=OPENED" class="cyber-tab <%= query.status === 'OPENED' ? 'active' : '' %>" <%= query.status === 'OPENED' ? 'aria-current="page"' : '' %>>Opened</a>
+  <a href="/cases?status=PENDING" class="cyber-tab <%= query.status === 'PENDING' ? 'active' : '' %>" <%= query.status === 'PENDING' ? 'aria-current="page"' : '' %>>Pending</a>
+  <a href="/cases?status=CLOSED" class="cyber-tab <%= query.status === 'CLOSED' ? 'active' : '' %>" <%= query.status === 'CLOSED' ? 'aria-current="page"' : '' %>>Closed</a>
+  <a href="/cases?status=REOPENED" class="cyber-tab <%= query.status === 'REOPENED' ? 'active' : '' %>" <%= query.status === 'REOPENED' ? 'aria-current="page"' : '' %>>Reopened</a>
+</div>
+
+<div class="cyber-card fade-in">
+  <% if (cases.length === 0) { %>
+    <div class="cyber-empty-state">
+      <% if (query.status) { %>
+        <p>No cases match this status</p>
+        <p class="text-sm text-muted">Try another status filter or view all cases.</p>
+        <a href="/cases" class="cyber-btn cyber-btn-secondary mt-3">View all cases</a>
+      <% } else { %>
+        <p>No cases have been registered</p>
+        <% if (session.role === 'FORENSIC' || session.role === 'ADMIN' || session.role === 'OFFICER') { %>
+          <p class="text-sm text-muted">Create a case to begin recording its investigation and evidence.</p>
+          <a href="/cases/new/create" class="cyber-btn cyber-btn-primary mt-3">Create case</a>
+        <% } %>
+      <% } %>
+    </div>
+  <% } else { %>
+    <div class="cyber-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Case Number</th>
+            <th>Location</th>
+            <th>Status</th>
+            <th>Officer</th>
+            <th>Opened</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% cases.forEach((c, i) => { %>
+            <tr class="fade-in fade-in-delay-<%= Math.min(i+1, 5) %>">
+              <td><span class="mono-id"><%= c.case_no %></span></td>
+              <td>
+                <a href="/cases/<%= c.case_id %>" class="font-bold"><%= c.address %></a>
+                <% if (c.description) { %>
+                  <div class="text-sm text-muted case-description"><%= c.description %></div>
+                <% } %>
+              </td>
+              <td>
+                <span class="cyber-badge cyber-badge-<%= c.status.toLowerCase() %>" aria-label="Case status: <%= c.status.toLowerCase() %>">
+                  <%= c.status %>
+                </span>
+              </td>
+              <td><% if (c.officer_name) { %><%= c.officer_name %><% } else { %><span class="text-muted">Unassigned</span><% } %></td>
+              <td class="text-sm text-muted"><time class="mono-id"><%= c.opened_on %></time></td>
+              <td>
+                <a href="/cases/<%= c.case_id %>" class="cyber-btn cyber-btn-ghost cyber-btn-sm">View →</a>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>

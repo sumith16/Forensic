@@ -1,0 +1,237 @@
+<div class="breadcrumb">
+  <a href="/cases">Cases</a>
+  <span class="sep">›</span>
+  <span class="text-accent">New Case</span>
+</div>
+
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title"><span class="icon">➕</span> Create New Case</h1>
+    <p class="cyber-page-subtitle">Register a new forensic case with evidence intake</p>
+  </div>
+</div>
+
+<!-- Cyberpunk case creation stepper -->
+<nav class="wizard-stepper fade-in" aria-label="Case creation progress">
+  <div class="wizard-step active" id="ws-1" aria-current="step">
+    <span class="wizard-step-number">01</span>
+    <span class="step-label">Case Info</span>
+  </div>
+  <div class="wizard-step" id="ws-2">
+    <span class="wizard-step-number">02</span>
+    <span class="step-label">Evidence</span>
+  </div>
+  <div class="wizard-step" id="ws-3">
+    <span class="wizard-step-number">03</span>
+    <span class="step-label">Suspects</span>
+  </div>
+  <div class="wizard-step" id="ws-4">
+    <span class="wizard-step-number">04</span>
+    <span class="step-label">Review</span>
+  </div>
+</nav>
+
+<form method="POST" action="/cases/new/create" enctype="multipart/form-data" id="caseForm">
+  <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+  <!-- Step 1: Case Info -->
+  <div class="cyber-card fade-in" id="step-1">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">📋</span> Case Information</h3>
+    </div>
+    <div class="cyber-form-group">
+      <label class="cyber-form-label">Case Title / Location *</label>
+      <input type="text" name="title" class="cyber-form-input" placeholder="e.g. MG Road, Bangalore — Armed Robbery" required>
+    </div>
+    <div class="cyber-form-group">
+      <label class="cyber-form-label">Description</label>
+      <textarea name="description" class="cyber-form-textarea" rows="4" placeholder="Detailed description of the case..."></textarea>
+    </div>
+    <div class="form-row">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Crime Scene Latitude</label>
+        <input type="number" name="latitude" class="cyber-form-input" min="-90" max="90" step="any" placeholder="e.g. 12.9716">
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Crime Scene Longitude</label>
+        <input type="number" name="longitude" class="cyber-form-input" min="-180" max="180" step="any" placeholder="e.g. 77.5946">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Assign to Lab</label>
+        <select name="lab_id" class="cyber-form-select">
+          <option value="">No lab assigned</option>
+          <% labs.forEach(l => { %>
+            <option value="<%= l.lab_id %>"><%= l.specialty %> — <%= l.address %></option>
+          <% }) %>
+        </select>
+      </div>
+      <% if (session.role === 'ADMIN' || session.role === 'FORENSIC') { %>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Assign Officer</label>
+          <select name="assigned_officer_id" class="cyber-form-select">
+            <option value="">Unassigned</option>
+            <% officers.forEach(o => { %>
+              <option value="<%= o.officer_id %>"><%= o.name %> (<%= o.designation %>)</option>
+            <% }) %>
+          </select>
+        </div>
+      <% } else if (session.role === 'OFFICER') { %>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Assigned Officer</label>
+          <input type="text" class="cyber-form-input" value="<%= session.username %> (Assigned to you)" disabled>
+        </div>
+      <% } %>
+    </div>
+    <div class="d-flex justify-between mt-3">
+      <span></span>
+      <button type="button" class="cyber-btn cyber-btn-primary" onclick="goStep(2)">Next: Evidence →</button>
+    </div>
+  </div>
+
+  <!-- Step 2: Evidence -->
+  <div class="cyber-card fade-in hidden" id="step-2">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">🔬</span> Evidence Collection</h3>
+      <span class="text-sm text-muted">Optional — you can add more later</span>
+    </div>
+    <div class="cyber-form-group">
+      <label class="cyber-form-label">Evidence Type</label>
+      <select name="evidence_type" class="cyber-form-select">
+        <option value="">Skip evidence for now</option>
+        <option value="Physical">Physical</option>
+        <option value="Digital">Digital</option>
+        <option value="Biological">Biological</option>
+        <option value="Trace">Trace</option>
+        <option value="Document">Document</option>
+        <option value="Firearm">Firearm</option>
+      </select>
+    </div>
+    <div class="cyber-form-group">
+      <label class="cyber-form-label">Evidence Description</label>
+      <textarea name="evidence_description" class="cyber-form-textarea" placeholder="Describe the evidence..."></textarea>
+    </div>
+    <div class="form-row">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Evidence Latitude</label>
+        <input type="number" name="evidence_latitude" class="cyber-form-input" min="-90" max="90" step="any">
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Evidence Longitude</label>
+        <input type="number" name="evidence_longitude" class="cyber-form-input" min="-180" max="180" step="any">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Evidence Photo</label>
+        <div class="file-input-wrapper">
+          <div class="file-icon">📷</div>
+          <div class="file-text">Upload evidence photo</div>
+          <div class="file-hint">JPG, PNG, WEBP – Max 10MB</div>
+          <input type="file" name="photo" accept="image/*">
+        </div>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Fingerprint Image</label>
+        <div class="file-input-wrapper">
+          <div class="file-icon">🖐️</div>
+          <div class="file-text">Upload fingerprint scan</div>
+          <div class="file-hint">JPG, PNG, WEBP – Max 10MB</div>
+          <input type="file" name="fingerprint" accept="image/*">
+        </div>
+      </div>
+    </div>
+    <div class="d-flex justify-between mt-3">
+      <button type="button" class="cyber-btn cyber-btn-secondary" onclick="goStep(1)">← Back</button>
+      <button type="button" class="cyber-btn cyber-btn-primary" onclick="goStep(3)">Next: Suspects →</button>
+    </div>
+  </div>
+
+  <!-- Step 3: Suspects -->
+  <div class="cyber-card fade-in hidden" id="step-3">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">🎯</span> Suspect Information</h3>
+      <span class="text-sm text-muted">Optional — you can add more later</span>
+    </div>
+    <div class="cyber-form-group">
+      <label class="cyber-form-label">Suspect Name</label>
+      <input type="text" name="suspect_name" class="cyber-form-input" placeholder="Full name of suspect">
+    </div>
+    <div class="form-row">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Age</label>
+        <input type="number" name="suspect_age" class="cyber-form-input" min="1" max="120">
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Gender</label>
+        <select name="suspect_gender" class="cyber-form-select">
+          <option value="">Select...</option>
+          <option value="MALE">Male</option>
+          <option value="FEMALE">Female</option>
+          <option value="OTHER">Other</option>
+        </select>
+      </div>
+    </div>
+    <div class="cyber-form-group">
+      <label class="cyber-form-label">Address</label>
+      <textarea name="suspect_address" class="cyber-form-textarea" placeholder="Known address..."></textarea>
+    </div>
+    <div class="d-flex justify-between mt-3">
+      <button type="button" class="cyber-btn cyber-btn-secondary" onclick="goStep(2)">← Back</button>
+      <button type="button" class="cyber-btn cyber-btn-primary" onclick="goStep(4)">Next: Review →</button>
+    </div>
+  </div>
+
+  <!-- Step 4: Review & Submit -->
+  <div class="cyber-card fade-in hidden" id="step-4">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">✅</span> Review & Submit</h3>
+    </div>
+    <div class="cyber-alert cyber-alert-info">
+      📋 Review your case details before submitting. You'll be able to add more evidence, suspects, and firearms after creation.
+    </div>
+    <div id="reviewSummary" style="font-size:14px;color:var(--text-secondary);line-height:1.8"></div>
+    <div class="d-flex justify-between mt-3">
+      <button type="button" class="cyber-btn cyber-btn-secondary" onclick="goStep(3)">← Back</button>
+      <button type="submit" class="cyber-btn cyber-btn-primary" style="padding:14px 32px;">🚀 Create Case</button>
+    </div>
+  </div>
+</form>
+
+<script>
+function goStep(n) {
+  const title = document.querySelector('#caseForm [name="title"]');
+  if (n > 1 && !title.checkValidity()) {
+    goStep(1);
+    title.reportValidity();
+    return;
+  }
+
+  for (let i = 1; i <= 4; i++) {
+    document.getElementById('step-' + i).classList.toggle('hidden', i !== n);
+    const ws = document.getElementById('ws-' + i);
+    ws.classList.remove('active', 'completed');
+    ws.removeAttribute('aria-current');
+    if (i < n) ws.classList.add('completed');
+    if (i === n) {
+      ws.classList.add('active');
+      ws.setAttribute('aria-current', 'step');
+    }
+  }
+  if (n === 4) buildReview();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function buildReview() {
+  const form = document.getElementById('caseForm');
+  const fd = new FormData(form);
+  let html = '<div class="detail-grid">';
+  html += '<div class="detail-item"><div class="detail-label">Title / Location</div><div class="detail-value">' + (fd.get('title') || '—') + '</div></div>';
+  html += '<div class="detail-item"><div class="detail-label">Description</div><div class="detail-value">' + (fd.get('description') || '—') + '</div></div>';
+  html += '<div class="detail-item"><div class="detail-label">Evidence Type</div><div class="detail-value">' + (fd.get('evidence_type') || 'None') + '</div></div>';
+  html += '<div class="detail-item"><div class="detail-label">Suspect</div><div class="detail-value">' + (fd.get('suspect_name') || 'None') + '</div></div>';
+  html += '</div>';
+  document.getElementById('reviewSummary').innerHTML = html;
+}
+</script>

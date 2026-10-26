@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Official Case Report – <%= c.case_no %> | FEMIS</title>
+  <link rel="icon" type="image/x-icon" href="/images/icon.ico">
+  <link rel="icon" type="image/png" href="/images/logo.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+  <style>
+    :root {
+      --primary: #e9fbff;
+      --accent: #00f0ff;
+      --border: rgba(0, 240, 255, 0.18);
+      --text: #e9fbff;
+      --muted: #a8c3d2;
+      --bg-alt: #08101d;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      position: relative;
+      isolation: isolate;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      background: #02040a;
+      padding: 30px 15px;
+      line-height: 1.5;
+      font-size: 13px;
+    }
+    body::before {
+      position: fixed;
+      z-index: -1;
+      inset: 0;
+      content: "";
+      background: url('/images/logo.png') center / min(42vw, 440px) auto no-repeat;
+      opacity: 0.11;
+      mix-blend-mode: screen;
+      filter: drop-shadow(0 0 34px rgba(0, 240, 255, 0.2));
+      pointer-events: none;
+    }
+    .no-print-bar {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(28, 25, 23, 0.96);
+      padding: 12px 20px;
+      border-radius: 8px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.22);
+      border: 1px solid var(--border);
+    }
+    .cyber-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 6px;
+      cursor: pointer;
+      text-decoration: none;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+    }
+    .cyber-btn-primary { background: var(--accent); color: #08101d; }
+    .cyber-btn-primary:hover { background: #00c5d4; color: #fff; }
+    .cyber-btn-secondary { background: var(--bg-alt); border-color: var(--border); color: var(--text); }
+    .cyber-btn-secondary:hover { background: #292524; }
+
+    .report-dossier {
+      position: relative;
+      z-index: 1;
+      max-width: 900px;
+      margin: 0 auto;
+      background: #050b14;
+      padding: 48px;
+      border-radius: 4px;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.28);
+      border: 1px solid var(--border);
+    }
+
+    /* Official Header */
+    .report-header {
+      border-bottom: 2px solid var(--accent);
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .header-dept {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .dept-emblem {
+      font-size: 44px;
+      line-height: 1;
+    }
+    .dept-title h1 {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      color: var(--primary);
+      text-transform: uppercase;
+    }
+    .dept-title h2 {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    .dept-title p {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .report-stamp {
+      text-align: right;
+    }
+    .cyber-stamp-badge {
+      display: inline-block;
+      padding: 4px 12px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 2px solid var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+    .stamp-meta {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--primary);
+      background: var(--bg-alt);
+      padding: 6px 12px;
+      border-left: 4px solid var(--accent);
+      margin: 24px 0 12px;
+    }
+
+    .report-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .grid-cell {
+      border: 1px solid var(--border);
+      padding: 10px 14px;
+      background: rgba(28, 25, 23, .72);
+    }
+    .cell-label {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 2px;
+    }
+    .cell-value {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    table.cyber-data-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 8px;
+      font-size: 12px;
+    }
+    table.cyber-data-table th, table.cyber-data-table td {
+      border: 1px solid var(--border);
+      padding: 8px 10px;
+      text-align: left;
+    }
+    table.cyber-data-table th {
+      background: var(--bg-alt);
+      font-weight: 700;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .cyber-badge-status {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+    .cyber-state-opened { background: rgba(0, 240, 255, .14); color: #00f0ff; }
+    .cyber-state-pending { background: rgba(255, 183, 0, .12); color: #00f0ff; }
+    .cyber-state-closed { background: rgba(0, 255, 102, .12); color: #00ff66; }
+    .cyber-state-reopened { background: rgba(255, 0, 85, .12); color: #ff6593; }
+
+    .cyber-result-pill {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 3px;
+    }
+    .cyber-result-match { background: rgba(0, 255, 102, .12); color: #00ff66; }
+    .cyber-result-no-match { background: rgba(255, 0, 85, .12); color: #ff6593; }
+    .cyber-result-pending { background: rgba(255, 183, 0, .12); color: #00f0ff; }
+
+    .evidence-item-box {
+      border: 1px solid var(--border);
+      padding: 12px;
+      margin-bottom: 12px;
+      background: #02040a;
+      display: flex;
+      gap: 16px;
+    }
+    .evidence-thumb {
+      width: 110px;
+      height: 110px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: #02040a;
+    }
+    .evidence-details {
+      flex: 1;
+    }
+
+    .signatures-block {
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px dashed var(--border);
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 30px;
+      text-align: center;
+    }
+    .sign-line {
+      border-top: 1px solid #000;
+      margin-top: 45px;
+      padding-top: 6px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .sign-sub {
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    @media print {
+      body::before { display: none; }
+      :root {
+        --primary: #00f0ff;
+        --text: #e8fbff;
+        --muted: #a8c3d2;
+        --bg-alt: #12141c;
+        --border: rgba(0, 240, 255, .45);
+      }
+      body { background: #0a0b0e !important; color: #e8fbff !important; padding: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+      .no-print-bar { display: none !important; }
+      .report-dossier {
+        background: #12141c !important;
+        color: #e8fbff !important;
+        box-shadow: none;
+        border: 1px solid rgba(0, 240, 255, .45);
+        padding: 16px;
+        max-width: 100%;
+      }
+      .dept-title h1, .section-title, .cell-value { color: #00f0ff !important; }
+      .dept-title h2, .dept-title p, .stamp-meta, .cell-label, .sign-sub { color: #a8c3d2 !important; }
+      .section-title, .grid-cell, .evidence-item-box, .evidence-thumb { background: #12141c !important; border-color: rgba(0, 240, 255, .45) !important; }
+      table.cyber-data-table th { background: rgba(0, 240, 255, .08) !important; color: #00f0ff !important; }
+      table.cyber-data-table td { background: #0a0b0e !important; color: #e8fbff !important; }
+      .page-break { page-break-before: always; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="no-print-bar">
+    <div>
+      <a href="/cases/<%= c.case_id %>" class="cyber-btn cyber-btn-secondary">← Return to Case</a>
+    </div>
+    <div style="display:flex; gap: 10px;">
+      <button onclick="window.print()" class="cyber-btn cyber-btn-primary">🖨️ Print / Save as PDF</button>
+    </div>
+  </div>
+
+  <div class="report-dossier">
+
+    <!-- Header -->
+    <header class="report-header">
+      <div class="header-dept">
+        <div class="dept-emblem">⚖️</div>
+        <div class="dept-title">
+          <h1>State Forensic Science Department</h1>
+          <h2>Forensic Evidence Management & Investigation System</h2>
+          <p>Government of India · Directorate of Forensic Science Services</p>
+        </div>
+      </div>
+      <div class="report-stamp">
+        <div class="cyber-stamp-badge">Official Record</div>
+        <div class="stamp-meta">ID: <%= c.case_no %></div>
+        <div class="stamp-meta">Date: <%= printedAt %></div>
+      </div>
+    </header>
+
+    <!-- Case Information -->
+    <div class="section-title">1. Case Overview</div>
+    <div class="report-grid">
+      <div class="grid-cell">
+        <div class="cell-label">Case Number</div>
+        <div class="cell-value font-mono"><%= c.case_no %></div>
+      </div>
+      <div class="grid-cell">
+        <div class="cell-label">Investigation Status</div>
+        <div class="cell-value">
+          <span class="cyber-badge-status status-<%= c.status.toLowerCase() %>"><%= c.status %></span>
+        </div>
+      </div>
+      <div class="grid-cell">
+        <div class="cell-label">Incident Location</div>
+        <div class="cell-value"><%= c.address %></div>
+      </div>
+      <% if (c.latitude !== null && c.latitude !== undefined && c.longitude !== null && c.longitude !== undefined) { %>
+        <div class="grid-cell">
+          <div class="cell-label">Crime Scene Coordinates</div>
+          <div class="cell-value font-mono"><%= c.latitude %>, <%= c.longitude %></div>
+        </div>
+      <% } %>
+      <div class="grid-cell">
+        <div class="cell-label">Date Case Opened</div>
+        <div class="cell-value"><%= c.opened_on %></div>
+      </div>
+      <div class="grid-cell">
+        <div class="cell-label">Assigned Investigating Officer</div>
+        <div class="cell-value"><%= c.officer_name ? c.officer_name + ' (' + (c.officer_designation || 'Officer') + ')' : 'Unassigned' %></div>
+      </div>
+      <div class="grid-cell">
+        <div class="cell-label">Registered By</div>
+        <div class="cell-value"><%= c.creator_name || 'System' %> (<%= c.creator_email || '' %>)</div>
+      </div>
+    </div>
+
+    <% if (c.description) { %>
+      <div class="grid-cell" style="margin-bottom: 16px;">
+        <div class="cell-label">Case Narrative / Incident Summary</div>
+        <div style="font-size: 12px; margin-top: 4px; white-space: pre-wrap; line-height: 1.6;"><%= c.description %></div>
+      </div>
+    <% } %>
+
+    <!-- Forensic Laboratory Results -->
+    <div class="section-title">2. Certified Forensic Laboratory Results</div>
+    <% if (!results || results.length === 0) { %>
+      <p style="font-size: 12px; color: var(--muted); padding: 8px;">No forensic laboratory results filed yet for this case.</p>
+    <% } else { %>
+      <% const r = results[0]; %>
+      <table class="cyber-data-table">
+        <thead>
+          <tr>
+            <th>Analysis Discipline</th>
+            <th>Determination</th>
+            <th>Verification Standard</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>DNA Profiling Analysis</strong></td>
+            <td>
+              <span class="cyber-result-pill result-<%= r.dna_result === 'MATCH_FOUND' ? 'match' : r.dna_result === 'PENDING' ? 'pending' : 'no-match' %>">
+                <%= r.dna_result %>
+              </span>
+            </td>
+            <td>STR Analysis 16 Loci Standard</td>
+          </tr>
+          <tr>
+            <td><strong>Toxicology & Drug Screening</strong></td>
+            <td>
+              <span class="cyber-result-pill result-<%= r.drug_test_result === 'MATCH_FOUND' ? 'match' : r.drug_test_result === 'PENDING' ? 'pending' : 'no-match' %>">
+                <%= r.drug_test_result %>
+              </span>
+            </td>
+            <td>GC-MS Screening Protocol</td>
+          </tr>
+          <tr>
+            <td><strong>Ballistics Comparison</strong></td>
+            <td>
+              <span class="cyber-result-pill result-<%= r.ballistics_result === 'MATCH_FOUND' ? 'match' : r.ballistics_result === 'PENDING' ? 'pending' : 'no-match' %>">
+                <%= r.ballistics_result %>
+              </span>
+            </td>
+            <td>Striation Microscope Comparison</td>
+          </tr>
+          <tr>
+            <td><strong>Firearms Function & Residue</strong></td>
+            <td>
+              <span class="cyber-result-pill result-<%= r.firearms_result === 'MATCH_FOUND' ? 'match' : r.firearms_result === 'PENDING' ? 'pending' : 'no-match' %>">
+                <%= r.firearms_result %>
+              </span>
+            </td>
+            <td>GSR Particle Chemical Analysis</td>
+          </tr>
+          <tr>
+            <td><strong>Serology (Blood Group)</strong></td>
+            <td><strong><%= r.blood_group || 'Not Tested / Inconclusive' %></strong></td>
+            <td>Antigen Agglutination Test</td>
+          </tr>
+        </tbody>
+      </table>
+    <% } %>
+
+    <!-- Seized Firearms -->
+    <div class="section-title">3. Seized Weapons & Firearms (<%= firearms.length %>)</div>
+    <% if (firearms.length === 0) { %>
+      <p style="font-size: 12px; color: var(--muted); padding: 8px;">No weapons or firearms recovered in this case.</p>
+    <% } else { %>
+      <table class="cyber-data-table">
+        <thead>
+          <tr>
+            <th>Make & Model</th>
+            <th>Serial Number</th>
+            <th>Recovery Location</th>
+            <th>Seizing Officer</th>
+            <th>Date Logged</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% firearms.forEach(f => { %>
+            <tr>
+              <td><strong><%= f.make_model %></strong></td>
+              <td class="font-mono"><%= f.serial_number || 'DEFACED / UNKNOWN' %></td>
+              <td><%= f.location_found || '—' %></td>
+              <td><%= f.officer_name || '—' %></td>
+              <td class="font-mono"><%= f.created_at %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+
+    <!-- Suspect Information -->
+    <div class="section-title">4. Persons of Interest & Suspects (<%= suspects.length %>)</div>
+    <% if (suspects.length === 0) { %>
+      <p style="font-size: 12px; color: var(--muted); padding: 8px;">No suspects currently linked to this case record.</p>
+    <% } else { %>
+      <table class="cyber-data-table">
+        <thead>
+          <tr>
+            <th>Full Name</th>
+            <th>Age / Gender</th>
+            <th>Address</th>
+            <th>Biometric Record</th>
+            <th>Registered</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% suspects.forEach(s => { %>
+            <tr>
+              <td><strong><%= s.name %></strong></td>
+              <td><%= (s.age ? s.age + ' yrs' : '—') + ' / ' + (s.gender || '—') %></td>
+              <td><%= s.address || '—' %></td>
+              <td>
+                <% if (s.fingerprint_path) { %>
+                  <span class="cyber-badge-status cyber-state-closed">Fingerprint captured</span>
+                  <div class="font-mono" style="font-size:9px; color:var(--muted);"><%= s.fingerprint_sha256 ? s.fingerprint_sha256.substring(0, 16) + '...' : '' %></div>
+                <% } else { %>
+                  <span style="color:var(--muted);">None on file</span>
+                <% } %>
+              </td>
+              <td class="font-mono"><%= s.created_at %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    <% } %>
+
+    <!-- Evidence Items -->
+    <div class="section-title">5. Physical & Digital Evidence Catalog (<%= evidence.length %>)</div>
+    <% if (evidence.length === 0) { %>
+      <p style="font-size: 12px; color: var(--muted); padding: 8px;">No evidence registered in repository.</p>
+    <% } else { %>
+      <% evidence.forEach((e, idx) => { %>
+        <div class="evidence-item-box">
+          <% if (e.photo_path) { %>
+            <img src="/evidence-file/<%= e.photo_path %>" alt="Evidence" class="evidence-thumb">
+          <% } else if (e.fingerprint_path) { %>
+            <img src="/evidence-file/<%= e.fingerprint_path %>" alt="Fingerprint" class="evidence-thumb">
+          <% } else { %>
+            <div class="evidence-thumb" style="display:flex;align-items:center;justify-content:center;font-size:28px;">📦</div>
+          <% } %>
+          <div class="evidence-details">
+            <div style="display:flex; justify-content:space-between;">
+              <strong style="font-size:13px;">Evidence Item #<%= e.evidence_id %>: <%= e.description || 'Unspecified Item' %></strong>
+              <span class="font-mono" style="font-size:11px; color:var(--muted);"><%= e.created_at %></span>
+            </div>
+            <div style="margin-top:6px; font-size:11px; display:grid; grid-template-columns: repeat(2, 1fr); gap: 6px;">
+              <div><strong>Assigned Lab:</strong> <%= e.lab_specialty ? e.lab_specialty + ' (' + (e.lab_address || '') + ')' : 'Central Laboratory' %></div>
+              <div><strong>Processing Method:</strong> <%= e.processing_method || 'Standard Inspection' %></div>
+              <% if (e.latitude !== null && e.latitude !== undefined && e.longitude !== null && e.longitude !== undefined) { %>
+                <div class="font-mono" style="grid-column: span 2;"><strong>Collection Coordinates:</strong> <%= e.latitude %>, <%= e.longitude %></div>
+              <% } %>
+              <% if (e.photo_sha256) { %>
+                <div class="font-mono" style="grid-column: span 2;"><strong>Photo SHA-256:</strong> <%= e.photo_sha256 %></div>
+              <% } %>
+              <% if (e.fingerprint_sha256) { %>
+                <div class="font-mono" style="grid-column: span 2;"><strong>Fingerprint SHA-256:</strong> <%= e.fingerprint_sha256 %></div>
+              <% } %>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    <% } %>
+
+    <!-- Status History -->
+    <div class="section-title">6. Chain of Custody & Status Lifecycle</div>
+    <table class="cyber-data-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Previous Status</th>
+          <th>New Status</th>
+          <th>Authorized Official</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% history.forEach(h => { %>
+          <tr>
+            <td class="font-mono"><%= h.changed_at %></td>
+            <td><%= h.from_status ? h.from_status : 'ORIGINAL INTAKE' %></td>
+            <td><span class="cyber-badge-status status-<%= h.to_status.toLowerCase() %>"><%= h.to_status %></span></td>
+            <td><%= h.changed_by_name || 'System Administrator' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+
+    <!-- Verification and Signatures -->
+    <div class="signatures-block">
+      <div>
+        <div class="sign-line">Investigating Officer</div>
+        <div class="sign-sub"><%= c.officer_name || 'Designated Officer' %></div>
+      </div>
+      <div>
+        <div class="sign-line">Forensic Analyst / Examiner</div>
+        <div class="sign-sub">Forensic Science Laboratory</div>
+      </div>
+      <div>
+        <div class="sign-line">Director of Forensic Services</div>
+        <div class="sign-sub">Official Stamp & Seal</div>
+      </div>
+    </div>
+
+    <div style="margin-top: 30px; text-align: center; font-size: 10px; color: var(--muted); border-top: 1px solid var(--border); padding-top: 10px;">
+      CONFIDENTIAL & PRIVILEGED · Generated by FEMIS for Court & Investigative Proceedings · System Time: <%= printedAt %>
+    </div>
+
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,113 @@
+{
+  "name": "forensic",
+  "version": "1.0.0",
+  "description": "FEMIS Express forensic case management desktop application",
+  "main": "main.js",
+  "bin": {
+    "femis-app": "server.js"
+  },
+  "scripts": {
+    "start": "electron .",
+    "dev": "node --watch server.js",
+    "build:exe": "pkg server.js --targets node20-win-x64 --output femis-app.exe",
+    "build": "electron-builder",
+    "matching:model:install": "python -m venv .venv-matching && .venv-matching\\Scripts\\python.exe -m pip install -r matching-model/requirements.txt",
+    "rag:sync": "python python-rag/sync.py --db %DATABASE_URL% --persist ./python-rag/chroma_db",
+    "test": "node --test"
+  },
+  "pkg": {
+    "targets": [
+      "node20-win-x64"
+    ],
+    "assets": [
+      "views/**/*",
+      "public/**/*",
+      "storage/**/*"
+    ]
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "better-sqlite3": "^13.0.3",
+    "chart.js": "^4.5.1",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^18.0.8",
+    "ejs": "^7.0.2",
+    "express": "^5.3.0",
+    "express-session": "^1.19.0",
+    "multer": "^2.4.0",
+    "pg": "^8.16.3",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.35.5",
+    "socket.io": "^4.8.4",
+    "socket.io-client": "^4.8.4",
+    "uuid": "^14.0.3"
+  },
+  "devDependencies": {
+    "@yao-pkg/pkg": "^6.24.0",
+    "electron": "^39.8.10",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.femis.express",
+    "productName": "FEMIS Express",
+    "npmRebuild": false,
+    "directories": {
+      "buildResources": "build"
+    },
+    "files": [
+      "**/*",
+      "!data/**",
+      "!models/**",
+      "!python-rag/**",
+      "!.venv-matching/**",
+      "!tests/**",
+      "!storage/evidence/**",
+      "!node_modules/.cache/**",
+      "!.env",
+      "!.env.*"
+    ],
+    "extraResources": [
+      {
+        "from": "models",
+        "to": "models"
+      },
+      {
+        "from": "python-rag",
+        "to": "python-rag",
+        "filter": [
+          "**/*",
+          "!**/__pycache__/**",
+          "!**/missing-chroma-*/**",
+          "!**/chroma/**"
+        ]
+      },
+      {
+        "from": "data",
+        "to": "data",
+        "filter": ["**/*"]
+      },
+      {
+        "from": "matching-model",
+        "to": "matching-model",
+        "filter": ["server.py", "requirements.txt"]
+      }
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "installerIcon": "build/icon.ico",
+      "uninstallerIcon": "build/icon.ico",
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
+  }
+}

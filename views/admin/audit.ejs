@@ -1,0 +1,66 @@
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title"><span class="icon">📋</span> Audit Logs</h1>
+    <p class="cyber-page-subtitle">System activity and access history — <%= logs.length %> entries</p>
+  </div>
+</div>
+
+<div class="cyber-card fade-in">
+  <div class="cyber-table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>User</th>
+          <th>Action</th>
+          <th>Entity</th>
+          <th>Details</th>
+          <th>IP Address</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% if (logs.length === 0) { %>
+          <tr><td colspan="6" class="text-center text-muted" style="padding:40px">No audit entries found</td></tr>
+        <% } %>
+        <% logs.forEach(l => { %>
+          <tr>
+            <td class="font-mono text-sm text-muted" style="white-space:nowrap"><%= l.created_at %></td>
+            <td class="font-bold"><%= l.username || 'System' %></td>
+            <td>
+              <% if (l.action === 'DELETE') { %>
+                <span class="cyber-badge cyber-badge-sm cyber-badge-tampered" title="Security Alert: Entity Removal">
+                  <span class="pulse-dot red"></span>
+                  <%= l.action %>
+                </span>
+              <% } else if (l.action === 'CREATE') { %>
+                <span class="cyber-badge cyber-badge-sm cyber-badge-closed">
+                  <span class="pulse-dot green"></span>
+                  <%= l.action %>
+                </span>
+              <% } else if (l.action === 'LOGIN' || l.action === 'LOGOUT') { %>
+                <span class="cyber-badge cyber-badge-sm cyber-badge-opened">
+                  <span class="pulse-dot amber"></span>
+                  <%= l.action %>
+                </span>
+              <% } else { %>
+                <span class="cyber-badge cyber-badge-sm cyber-badge-pending">
+                  <span class="pulse-dot yellow"></span>
+                  <%= l.action %>
+                </span>
+              <% } %>
+            </td>
+            <td class="text-sm"><%= l.entity_type %> #<%= l.entity_id || '' %></td>
+            <td class="text-sm" style="max-width:300px;">
+              <% if (l.new_values) { %>
+                <span class="text-muted"><%= l.new_values.substring(0, 120) %></span>
+              <% } else { %>
+                —
+              <% } %>
+            </td>
+            <td class="font-mono text-muted text-sm"><%= l.ip_address || '—' %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

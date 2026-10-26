@@ -1,0 +1,301 @@
+<div class="dashboard-page">
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title">Admin Dashboard</h1>
+    <p class="cyber-page-subtitle">System overview and management</p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="/admin/anomalies" class="cyber-btn cyber-btn-secondary">Security audit</a>
+    <a href="/admin/users-and-roles" class="cyber-btn cyber-btn-secondary">Access control &amp; users</a>
+  </div>
+</div>
+<!-- Stats -->
+<div class="cyber-stats-grid fade-in">
+  <div class="cyber-stat-card blue fade-in fade-in-delay-1">
+    <div class="cyber-stat-icon" aria-hidden="true">C</div>
+    <div class="cyber-stat-value"><%= stats.totalCases %></div>
+    <div class="cyber-stat-label">Total Cases</div>
+  </div>
+  <div class="cyber-stat-card green fade-in fade-in-delay-2">
+    <div class="cyber-stat-icon" aria-hidden="true">✓</div>
+    <div class="cyber-stat-value"><%= stats.closedCases %></div>
+    <div class="cyber-stat-label">Closed Cases</div>
+  </div>
+  <div class="cyber-stat-card yellow fade-in fade-in-delay-3">
+    <div class="cyber-stat-icon" aria-hidden="true">P</div>
+    <div class="cyber-stat-value"><%= stats.pendingCases %></div>
+    <div class="cyber-stat-label">Pending Cases</div>
+  </div>
+  <div class="cyber-stat-card orange fade-in fade-in-delay-4">
+    <div class="cyber-stat-icon" aria-hidden="true">R</div>
+    <div class="cyber-stat-value"><%= stats.reopenedCases %></div>
+    <div class="cyber-stat-label">Reopened Cases</div>
+  </div>
+  <div class="cyber-stat-card purple fade-in fade-in-delay-5">
+    <div class="cyber-stat-icon" aria-hidden="true">U</div>
+    <div class="cyber-stat-value"><%= stats.totalUsers %></div>
+    <div class="cyber-stat-label">Total Users</div>
+  </div>
+  <div class="cyber-stat-card pink fade-in fade-in-delay-5">
+    <div class="cyber-stat-icon" aria-hidden="true">E</div>
+    <div class="cyber-stat-value"><%= stats.totalEvidence %></div>
+    <div class="cyber-stat-label">Evidence Items</div>
+  </div>
+</div>
+
+<section class="cyber-card dashboard-analytics mt-3" id="analytics">
+  <div class="cyber-card-header">
+    <div>
+      <span class="eyebrow">OPERATIONAL INTELLIGENCE</span>
+      <h2 class="cyber-card-title">Forensic workload &amp; evidence capacity</h2>
+    </div>
+    <span class="text-xs text-muted">Derived from recorded FEMIS case, evidence, lab, and anomaly data</span>
+  </div>
+  <div class="analytics-grid">
+    <article class="cyber-card analytics-chart-card">
+      <h3 class="cyber-card-title">Average case resolution time</h3>
+      <p class="text-xs text-muted">Calendar days from case opening to a recorded CLOSED status.</p>
+      <canvas id="resolutionChart" role="img" aria-label="Average monthly case resolution time in days"></canvas>
+    </article>
+    <article class="cyber-card analytics-chart-card">
+      <h3 class="cyber-card-title">Evidence locker occupancy</h3>
+      <p class="text-xs text-muted"><%= stats.totalEvidence %> recorded items against the configured capacity of <%= lockerCapacity %>.</p>
+      <canvas id="lockerChart" role="img" aria-label="Recorded evidence inventory against configured locker capacity"></canvas>
+      <% if (can('manage_locker_capacity')) { %>
+        <form class="locker-capacity-form mt-2" method="POST" action="/admin/locker-capacity">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+          <label class="cyber-form-label" for="lockerCapacity">Evidence locker capacity</label>
+          <div class="d-flex gap-2">
+            <input class="cyber-form-input" id="lockerCapacity" type="number" name="capacity" min="1" max="1000000" value="<%= lockerCapacity %>" required>
+            <button class="cyber-btn cyber-btn-secondary cyber-btn-sm" type="submit">Save capacity</button>
+          </div>
+        </form>
+      <% } %>
+    </article>
+    <article class="cyber-card analytics-chart-card">
+      <h3 class="cyber-card-title">Active forensic workload per technician</h3>
+      <p class="text-xs text-muted">Pending and in-progress work items assigned to each laboratory technician.</p>
+      <canvas id="technicianChart" role="img" aria-label="Active forensic work items assigned to each technician"></canvas>
+    </article>
+    <article class="cyber-card analytics-chart-card">
+      <h3 class="cyber-card-title">Audit anomaly heatmap</h3>
+      <p class="text-xs text-muted">Daily anomaly count; brighter cells indicate more findings and higher average risk.</p>
+      <div id="anomalyHeatmap" class="anomaly-heatmap" role="list" aria-label="Audit anomaly count by day for the last 28 days"></div>
+    </article>
+  </div>
+  <% if (can('manage_forensic_workload')) { %>
+    <div class="cyber-grid-2col mt-3" id="workload">
+      <article class="cyber-card">
+        <h3 class="cyber-card-title">Assign forensic work</h3>
+        <% if (!workloadCases.length || !workloadTechnicians.length) { %>
+          <p class="text-sm text-muted">Add an open case and a laboratory technician before assigning work.</p>
+        <% } else { %>
+          <form method="POST" action="/admin/workloads">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+            <div class="cyber-form-group">
+              <label class="cyber-form-label" for="workCase">Case</label>
+              <select class="cyber-form-select" id="workCase" name="case_id" required>
+                <% workloadCases.forEach(item => { %><option value="<%= item.case_id %>"><%= item.case_no %></option><% }) %>
+              </select>
+            </div>
+            <div class="cyber-form-group">
+              <label class="cyber-form-label" for="workTechnician">Technician</label>
+              <select class="cyber-form-select" id="workTechnician" name="technician_id" required>
+                <% workloadTechnicians.forEach(item => { %><option value="<%= item.tech_id %>"><%= item.name %></option><% }) %>
+              </select>
+            </div>
+            <div class="cyber-form-group">
+              <label class="cyber-form-label" for="workTitle">Work item</label>
+              <input class="cyber-form-input" id="workTitle" name="title" maxlength="160" minlength="3" required placeholder="e.g. Analyze submitted fingerprint">
+            </div>
+            <button class="cyber-btn cyber-btn-primary" type="submit">Assign work item</button>
+          </form>
+        <% } %>
+      </article>
+      <article class="cyber-card">
+        <h3 class="cyber-card-title">Active work items</h3>
+        <% if (!activeWorkItems.length) { %>
+          <p class="text-sm text-muted">No pending or in-progress work items.</p>
+        <% } else { %>
+          <div class="cyber-table-wrap">
+            <table>
+              <thead><tr><th>Case / work</th><th>Technician</th><th>Status</th><th>Update</th></tr></thead>
+              <tbody>
+                <% activeWorkItems.forEach(item => { %>
+                  <tr>
+                    <td><a class="mono-id" href="/cases/<%= item.case_id %>"><%= item.case_no %></a><br><span class="text-xs text-muted"><%= item.title %></span></td>
+                    <td><%= item.technician %></td>
+                    <td><%= item.status.replace('_', ' ') %></td>
+                    <td>
+                      <form method="POST" action="/admin/workloads/<%= item.work_item_id %>/status" class="d-flex gap-2">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <select class="cyber-form-select" name="status" aria-label="Work status">
+                          <option value="PENDING" <%= item.status === 'PENDING' ? 'selected' : '' %>>Pending</option>
+                          <option value="IN_PROGRESS" <%= item.status === 'IN_PROGRESS' ? 'selected' : '' %>>In progress</option>
+                          <option value="COMPLETED">Complete</option>
+                        </select>
+                        <button type="submit" class="cyber-btn cyber-btn-secondary cyber-btn-sm">Save</button>
+                      </form>
+                    </td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+        <% } %>
+      </article>
+    </div>
+  <% } %>
+</section>
+
+<div class="cyber-grid-2col">
+  <!-- Unassigned Cases -->
+  <div class="cyber-card fade-in">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title">Unassigned cases</h3>
+    </div>
+    <% if (unassigned.length === 0) { %>
+      <div class="cyber-empty-state">
+        <p class="text-muted">All cases are assigned</p>
+      </div>
+    <% } else { %>
+      <div class="cyber-table-wrap">
+        <table>
+          <thead><tr><th>Case #</th><th>Address</th><th>Action</th></tr></thead>
+          <tbody>
+            <% unassigned.forEach(c => { %>
+              <tr>
+                <td><span class="mono-id"><%= c.case_no %></span></td>
+                <td><%= c.address %></td>
+                <td>
+                  <form method="POST" action="/admin/assign/<%= c.case_id %>" style="display:inline">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                    <select name="officer_id" class="cyber-form-select" style="width:auto;display:inline-block;padding:6px 30px 6px 10px;font-size:12px;" required>
+                      <option value="">Select Officer</option>
+                      <% officers.forEach(o => { %>
+                        <option value="<%= o.officer_id %>"><%= o.name %></option>
+                      <% }) %>
+                    </select>
+                    <button type="submit" class="cyber-btn cyber-btn-primary cyber-btn-sm ml-auto">Assign</button>
+                  </form>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+
+  <!-- Recent Activity -->
+  <div class="cyber-card fade-in">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title">Recent audit entries</h3>
+      <a href="/admin/logs" class="cyber-btn cyber-btn-ghost cyber-btn-sm">View All →</a>
+    </div>
+    <% if (recentAudit.length === 0) { %>
+      <div class="cyber-empty-state"><p class="text-muted">No audit entries yet</p></div>
+    <% } else { %>
+      <div class="timeline">
+        <% recentAudit.forEach(a => { %>
+          <div class="timeline-item">
+            <div class="timeline-date"><%= new Date(a.created_at).toLocaleString() %></div>
+            <div class="timeline-content">
+              <strong><%= a.username || 'System' %></strong> — <%= a.action %> (<%= a.entity_type %>)
+              <% if (a.new_values) { %>
+                <br><span class="text-muted text-sm"><%= a.new_values.substring(0, 100) %></span>
+              <% } %>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+  <script src="/assets/js/chart.umd.min.js"></script>
+  <script>
+  (() => {
+    const data = <%- JSON.stringify(analytics).replace(/</g, '\\u003c') %>;
+    const capacity = <%= lockerCapacity %>;
+    if (!window.Chart) return;
+    Chart.defaults.color = '#a8c3d2';
+    Chart.defaults.borderColor = 'rgba(0, 240, 255, .15)';
+    const common = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { labels: { color: '#a8c3d2' } } }
+    };
+    const resolution = document.getElementById('resolutionChart');
+    if (resolution) new Chart(resolution, {
+      type: 'line',
+      data: {
+        labels: data.resolutionTrend.map((row) => row.month),
+        datasets: [{
+          label: 'Average days to close',
+          data: data.resolutionTrend.map((row) => Number(row.average_days.toFixed(2))),
+          borderColor: '#ffb700',
+          backgroundColor: 'rgba(0, 240, 255,.16)',
+          fill: true,
+          tension: .28
+        }]
+      },
+      options: { ...common, scales: { y: { beginAtZero: true, title: { display: true, text: 'Days' } } } }
+    });
+    const locker = document.getElementById('lockerChart');
+    if (locker) new Chart(locker, {
+      type: 'line',
+      data: {
+        labels: data.evidenceTrend.map((row) => row.month),
+        datasets: [
+          {
+            label: 'Recorded evidence items',
+            data: data.evidenceTrend.map((row) => row.occupied),
+            borderColor: '#ffb700',
+            backgroundColor: 'rgba(0, 240, 255,.14)',
+            fill: true,
+            tension: .25
+          },
+          {
+            label: 'Configured capacity',
+            data: data.evidenceTrend.map(() => capacity),
+            borderColor: '#ff0055',
+            borderDash: [6, 5],
+            pointRadius: 0
+          }
+        ]
+      },
+      options: { ...common, scales: { y: { beginAtZero: true } } }
+    });
+    const technicians = document.getElementById('technicianChart');
+    if (technicians) new Chart(technicians, {
+      type: 'bar',
+      data: {
+        labels: data.technicianWorkload.map((row) => row.technician),
+        datasets: [{
+          label: 'Active work items',
+          data: data.technicianWorkload.map((row) => row.active_items),
+          backgroundColor: 'rgba(0, 240, 255,.72)',
+          borderColor: '#00f0ff',
+          borderWidth: 1
+        }]
+      },
+      options: { ...common, indexAxis: 'y', scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+    const heatmap = document.getElementById('anomalyHeatmap');
+    if (heatmap) {
+      for (const day of data.anomalyHeatmap) {
+        const cell = document.createElement('div');
+        const intensity = Math.min(1, day.count * (0.25 + Number(day.average_risk) / 100) / 4);
+        cell.className = 'anomaly-heatmap-cell';
+        cell.setAttribute('role', 'listitem');
+        cell.title = `${day.day}: ${day.count} finding(s), average risk ${Number(day.average_risk).toFixed(0)}`;
+        cell.setAttribute('aria-label', cell.title);
+        cell.style.setProperty('--anomaly-intensity', String(intensity));
+        cell.textContent = day.day.slice(5);
+        heatmap.append(cell);
+      }
+    }
+  })();
+  </script>
+</div>

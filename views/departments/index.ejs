@@ -1,0 +1,605 @@
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title"><span class="icon">🏢</span> Departments</h1>
+    <p class="cyber-page-subtitle">Manage forensic laboratories, technical examiners, and investigating officers</p>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="cyber-tabs fade-in">
+  <button type="button" class="cyber-tab active" onclick="switchDeptTab(this, 'labs')">🔬 Labs (<%= (labs || []).length %>)</button>
+  <button type="button" class="cyber-tab" onclick="switchDeptTab(this, 'technicians')">👨‍🔬 Technicians (<%= (technicians || []).length %>)</button>
+  <button type="button" class="cyber-tab" onclick="switchDeptTab(this, 'officers')">👮 Officers (<%= (officers || []).length %>)</button>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- Labs Panel -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div id="dept-labs" class="cyber-tab-panel active">
+  <div class="cyber-card">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">🔬</span> Forensic Labs</h3>
+      <button type="button" class="cyber-btn cyber-btn-primary cyber-btn-sm" onclick="document.getElementById('labModal').classList.add('active')">➕ Add Lab</button>
+    </div>
+    <% if (!labs || labs.length === 0) { %>
+      <div class="cyber-empty-state"><div class="icon">🔬</div><p>No labs registered</p></div>
+    <% } else { %>
+      <div class="cyber-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Specialty / Unit</th>
+              <th>Address / Location</th>
+              <th>Lead Technician</th>
+              <th class="cyber-table-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% labs.forEach(l => { %>
+              <tr>
+                <td class="font-mono text-muted">#<%= l.lab_id %></td>
+                <td class="font-bold"><%= l.specialty %></td>
+                <td><%= l.address || '—' %></td>
+                <td>
+                  <% if (l.tech_name) { %>
+                    <span class="cyber-badge cyber-badge-sm cyber-badge-opened">👨‍🔬 <%= l.tech_name %></span>
+                  <% } else { %>
+                    <span class="text-muted text-sm">—</span>
+                  <% } %>
+                </td>
+                <td class="cyber-table-actions">
+                  <div class="d-flex gap-1 justify-end">
+                    <button type="button" class="cyber-btn cyber-btn-secondary cyber-btn-sm btn-edit-lab"
+                      data-id="<%= l.lab_id %>"
+                      data-specialty="<%= l.specialty %>"
+                      data-address="<%= l.address || '' %>"
+                      data-tech-id="<%= l.tech_id || '' %>">✏️ Edit</button>
+                    <button type="button" class="cyber-btn cyber-btn-danger cyber-btn-sm btn-delete-lab"
+                      data-id="<%= l.lab_id %>"
+                      data-specialty="<%= l.specialty %>">🗑️</button>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- Technicians Panel -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div id="dept-technicians" class="cyber-tab-panel">
+  <div class="cyber-card">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">👨‍🔬</span> Lab Technicians</h3>
+      <button type="button" class="cyber-btn cyber-btn-primary cyber-btn-sm" onclick="document.getElementById('techModal').classList.add('active')">➕ Add Technician</button>
+    </div>
+    <% if (!technicians || technicians.length === 0) { %>
+      <div class="cyber-empty-state"><div class="icon">👨‍🔬</div><p>No technicians registered</p></div>
+    <% } else { %>
+      <div class="cyber-table-wrap">
+        <table class="department-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th class="department-metadata">Specialization</th>
+              <th>Assigned Lab</th>
+              <th class="cyber-table-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% technicians.forEach(t => { %>
+              <tr>
+                <td class="font-mono text-muted">#<%= t.tech_id %></td>
+                <td class="font-bold"><%= t.name %></td>
+                <td class="department-metadata">
+                  <span class="cyber-badge cyber-badge-sm cyber-badge-forensic cyber-badge-wrap"><%= t.designation || 'General Analyst' %></span>
+                </td>
+                <td>
+                  <% if (t.lab_name) { %>
+                    <span>🏛️ <%= t.lab_name %></span>
+                  <% } else { %>
+                    <span class="text-muted text-sm">Unassigned</span>
+                  <% } %>
+                </td>
+                <td class="cyber-table-actions">
+                  <div class="d-flex gap-1 justify-end">
+                    <button type="button" class="cyber-btn cyber-btn-secondary cyber-btn-sm btn-edit-tech"
+                      data-id="<%= t.tech_id %>"
+                      data-name="<%= t.name %>"
+                      data-designation="<%= t.designation || '' %>"
+                      data-lab-id="<%= t.lab_id || '' %>">✏️ Edit</button>
+                    <button type="button" class="cyber-btn cyber-btn-danger cyber-btn-sm btn-delete-tech"
+                      data-id="<%= t.tech_id %>"
+                      data-name="<%= t.name %>">🗑️</button>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- Officers Panel -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<div id="dept-officers" class="cyber-tab-panel">
+  <div class="cyber-card">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">👮</span> Investigating Officers</h3>
+      <button type="button" class="cyber-btn cyber-btn-primary cyber-btn-sm" onclick="document.getElementById('officerModal').classList.add('active')">➕ Add Officer</button>
+    </div>
+    <% if (!officers || officers.length === 0) { %>
+      <div class="cyber-empty-state"><div class="icon">👮</div><p>No officers registered</p></div>
+    <% } else { %>
+      <div class="cyber-table-wrap">
+        <table class="department-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Name</th>
+              <th class="department-metadata">Rank / Designation</th>
+              <th>Linked User Account</th>
+              <th class="cyber-table-actions">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% officers.forEach(o => { %>
+              <tr>
+                <td class="font-mono text-muted">#<%= o.officer_id %></td>
+                <td class="font-bold"><%= o.name %></td>
+                <td class="department-metadata"><span class="cyber-badge cyber-badge-sm cyber-badge-officer cyber-badge-wrap"><%= o.designation || 'INSPECTOR' %></span></td>
+                <td class="font-mono text-sm">
+                  <% if (o.email) { %>
+                    <span><%= o.email %></span>
+                  <% } else { %>
+                    <span class="text-muted">—</span>
+                  <% } %>
+                </td>
+                <td class="cyber-table-actions">
+                  <div class="d-flex gap-1 justify-end">
+                    <button type="button" class="cyber-btn cyber-btn-secondary cyber-btn-sm btn-edit-officer"
+                      data-id="<%= o.officer_id %>"
+                      data-name="<%= o.name %>"
+                      data-designation="<%= o.designation || '' %>"
+                      data-user-id="<%= o.user_id || '' %>">✏️ Edit</button>
+                    <button type="button" class="cyber-btn cyber-btn-danger cyber-btn-sm btn-delete-officer"
+                      data-id="<%= o.officer_id %>"
+                      data-name="<%= o.name %>">🗑️</button>
+                  </div>
+                </td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% } %>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- MODALS: LABS -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+
+<!-- Add Lab Modal -->
+<div class="cyber-modal-overlay" id="labModal">
+  <div class="cyber-modal">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title">Add Forensic Lab</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('labModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" action="/departments/labs">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Lab Name / Specialty *</label>
+        <input type="text" name="name" class="cyber-form-input" required placeholder="e.g. DNA & Serology Laboratory">
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Location / Address</label>
+        <input type="text" name="location" class="cyber-form-input" placeholder="e.g. Block B, 3rd Floor, Central Forensic HQ">
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Assign Lead Technician</label>
+        <select name="tech_id" class="cyber-form-select">
+          <option value="">No technician assigned</option>
+          <% (allTechnicians || []).forEach(t => { %>
+            <option value="<%= t.tech_id %>"><%= t.name %> (<%= t.designation || 'Examiner' %>)</option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('labModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-primary">Add Lab</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Lab Modal -->
+<div class="cyber-modal-overlay" id="editLabModal">
+  <div class="cyber-modal">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title">Edit Forensic Lab</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('editLabModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" id="editLabForm" action="">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Lab Name / Specialty *</label>
+        <input type="text" name="name" id="editLabName" class="cyber-form-input" required>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Location / Address</label>
+        <input type="text" name="location" id="editLabLocation" class="cyber-form-input">
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Assign Lead Technician</label>
+        <select name="tech_id" id="editLabTech" class="cyber-form-select">
+          <option value="">No technician assigned</option>
+          <% (allTechnicians || []).forEach(t => { %>
+            <option value="<%= t.tech_id %>"><%= t.name %> (<%= t.designation || 'Examiner' %>)</option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('editLabModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Lab Confirmation Modal -->
+<div class="cyber-modal-overlay" id="deleteLabModal">
+  <div class="cyber-modal" style="max-width: 440px;">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title text-danger">Delete forensic lab</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('deleteLabModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" id="deleteLabForm" action="">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <p style="color: var(--text-secondary); margin-bottom: 16px;">
+        Are you sure you want to delete <strong id="deleteLabName" style="color: var(--text-primary);"></strong>?
+      </p>
+      <div class="cyber-alert cyber-alert-warning mb-3" style="font-size: 13px; line-height: 1.5;">
+        Any evidence currently assigned to this laboratory will remain safe, but will have its assigned lab unlinked.
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('deleteLabModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-danger">Confirm Delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- MODALS: TECHNICIANS -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+
+<!-- Add Technician Modal -->
+<div class="cyber-modal-overlay" id="techModal">
+  <div class="cyber-modal">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title">Add Lab Technician</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('techModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" action="/departments/technicians">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Full Name *</label>
+        <input type="text" name="name" class="cyber-form-input" required placeholder="e.g. Dr. Rajesh Kumar">
+      </div>
+      <div class="form-row">
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Specialization *</label>
+          <select name="specialization" class="cyber-form-select" required>
+            <option value="">Select Specialization...</option>
+            <% (specializations || []).forEach(spec => { %>
+              <option value="<%= spec %>"><%= spec %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Assign to Lab</label>
+          <select name="lab_id" class="cyber-form-select">
+            <option value="">No lab</option>
+            <% (labs || []).forEach(l => { %>
+              <option value="<%= l.lab_id %>"><%= l.specialty %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('techModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-primary">Add Technician</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Technician Modal -->
+<div class="cyber-modal-overlay" id="editTechModal">
+  <div class="cyber-modal">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title">Edit Lab Technician</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('editTechModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" id="editTechForm" action="">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Full Name *</label>
+        <input type="text" name="name" id="editTechName" class="cyber-form-input" required>
+      </div>
+      <div class="form-row">
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Specialization *</label>
+          <select name="specialization" id="editTechSpecialization" class="cyber-form-select" required>
+            <option value="">Select Specialization...</option>
+            <% (specializations || []).forEach(spec => { %>
+              <option value="<%= spec %>"><%= spec %></option>
+            <% }) %>
+          </select>
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Assign to Lab</label>
+          <select name="lab_id" id="editTechLab" class="cyber-form-select">
+            <option value="">No lab</option>
+            <% (labs || []).forEach(l => { %>
+              <option value="<%= l.lab_id %>"><%= l.specialty %></option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('editTechModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Technician Confirmation Modal -->
+<div class="cyber-modal-overlay" id="deleteTechModal">
+  <div class="cyber-modal" style="max-width: 440px;">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title text-danger">Delete technician</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('deleteTechModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" id="deleteTechForm" action="">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <p style="color: var(--text-secondary); margin-bottom: 16px;">
+        Are you sure you want to delete technician <strong id="deleteTechName" style="color: var(--text-primary);"></strong>?
+      </p>
+      <div class="cyber-alert cyber-alert-warning mb-3" style="font-size: 13px; line-height: 1.5;">
+        Any laboratories currently supervised by this technician will be automatically unlinked.
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('deleteTechModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-danger">Confirm Delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- MODALS: OFFICERS -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+
+<!-- Add Officer Modal -->
+<div class="cyber-modal-overlay" id="officerModal">
+  <div class="cyber-modal">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title">Add Investigating Officer</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('officerModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" action="/departments/officers">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Full Name *</label>
+        <input type="text" name="name" class="cyber-form-input" required placeholder="e.g. Insp. Vikram Sethi">
+      </div>
+      <div class="form-row">
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Rank / Designation *</label>
+          <select name="rank" class="cyber-form-select" required>
+            <option value="">Select Rank / Designation...</option>
+            <% (officerRanks || []).forEach(group => { %>
+              <optgroup label="<%= group.category %>">
+                <% group.ranks.forEach(r => { %>
+                  <option value="<%= r %>"><%= r %></option>
+                <% }) %>
+              </optgroup>
+            <% }) %>
+          </select>
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Link User Account (Optional)</label>
+          <select name="user_id" class="cyber-form-select">
+            <option value="">No linked user</option>
+            <% (officerUsers || []).forEach(u => { %>
+              <option value="<%= u.user_id %>"><%= u.full_name %> (<%= u.email %>)</option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('officerModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-primary">Add Officer</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Edit Officer Modal -->
+<div class="cyber-modal-overlay" id="editOfficerModal">
+  <div class="cyber-modal">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title">Edit Investigating Officer</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('editOfficerModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" id="editOfficerForm" action="">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Full Name *</label>
+        <input type="text" name="name" id="editOfficerName" class="cyber-form-input" required>
+      </div>
+      <div class="form-row">
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Rank / Designation *</label>
+          <select name="rank" id="editOfficerRank" class="cyber-form-select" required>
+            <option value="">Select Rank / Designation...</option>
+            <% (officerRanks || []).forEach(group => { %>
+              <optgroup label="<%= group.category %>">
+                <% group.ranks.forEach(r => { %>
+                  <option value="<%= r %>"><%= r %></option>
+                <% }) %>
+              </optgroup>
+            <% }) %>
+          </select>
+        </div>
+        <div class="cyber-form-group">
+          <label class="cyber-form-label">Link User Account (Optional)</label>
+          <select name="user_id" id="editOfficerUser" class="cyber-form-select">
+            <option value="">No linked user</option>
+            <% (officerUsers || []).forEach(u => { %>
+              <option value="<%= u.user_id %>"><%= u.full_name %> (<%= u.email %>)</option>
+            <% }) %>
+          </select>
+        </div>
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('editOfficerModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Officer Confirmation Modal -->
+<div class="cyber-modal-overlay" id="deleteOfficerModal">
+  <div class="cyber-modal" style="max-width: 440px;">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title text-danger">Delete officer</h2>
+      <button type="button" class="cyber-modal-close" onclick="document.getElementById('deleteOfficerModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" id="deleteOfficerForm" action="">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <p style="color: var(--text-secondary); margin-bottom: 16px;">
+        Are you sure you want to delete officer <strong id="deleteOfficerName" style="color: var(--text-primary);"></strong>?
+      </p>
+      <div class="cyber-alert cyber-alert-warning mb-3" style="font-size: 13px; line-height: 1.5;">
+        Any cases or firearms assigned to this officer will have their assigned officer unlinked (set to Unassigned).
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('deleteOfficerModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-danger">Confirm Delete</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<!-- SCRIPTS -->
+<!-- ══════════════════════════════════════════════════════════════════════════ -->
+<script>
+function switchDeptTab(button, name) {
+  document.querySelectorAll('.cyber-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.cyber-tab-panel').forEach(p => p.classList.remove('active'));
+  button.classList.add('active');
+  const target = document.getElementById('dept-' + name);
+  if (target) {
+    target.classList.add('active');
+  }
+}
+
+document.addEventListener('DOMContentLoaded', function () {
+  // ─── Lab Edit & Delete ──────────────────────────────
+  document.querySelectorAll('.btn-edit-lab').forEach(button => {
+    button.addEventListener('click', function () {
+      const id = this.dataset.id;
+      const specialty = this.dataset.specialty;
+      const address = this.dataset.address;
+      const techId = this.dataset.techId;
+
+      document.getElementById('editLabForm').action = '/departments/labs/' + id + '/edit';
+      document.getElementById('editLabName').value = specialty;
+      document.getElementById('editLabLocation').value = address;
+      document.getElementById('editLabTech').value = techId;
+      document.getElementById('editLabModal').classList.add('active');
+    });
+  });
+
+  document.querySelectorAll('.btn-delete-lab').forEach(button => {
+    button.addEventListener('click', function () {
+      const id = this.dataset.id;
+      const specialty = this.dataset.specialty;
+
+      document.getElementById('deleteLabForm').action = '/departments/labs/' + id + '/delete';
+      document.getElementById('deleteLabName').textContent = specialty;
+      document.getElementById('deleteLabModal').classList.add('active');
+    });
+  });
+
+  // ─── Technician Edit & Delete ───────────────────────
+  document.querySelectorAll('.btn-edit-tech').forEach(button => {
+    button.addEventListener('click', function () {
+      const id = this.dataset.id;
+      const name = this.dataset.name;
+      const designation = this.dataset.designation;
+      const labId = this.dataset.labId;
+
+      document.getElementById('editTechForm').action = '/departments/technicians/' + id + '/edit';
+      document.getElementById('editTechName').value = name;
+      document.getElementById('editTechSpecialization').value = designation;
+      document.getElementById('editTechLab').value = labId;
+      document.getElementById('editTechModal').classList.add('active');
+    });
+  });
+
+  document.querySelectorAll('.btn-delete-tech').forEach(button => {
+    button.addEventListener('click', function () {
+      const id = this.dataset.id;
+      const name = this.dataset.name;
+
+      document.getElementById('deleteTechForm').action = '/departments/technicians/' + id + '/delete';
+      document.getElementById('deleteTechName').textContent = name;
+      document.getElementById('deleteTechModal').classList.add('active');
+    });
+  });
+
+  // ─── Officer Edit & Delete ──────────────────────────
+  document.querySelectorAll('.btn-edit-officer').forEach(button => {
+    button.addEventListener('click', function () {
+      const id = this.dataset.id;
+      const name = this.dataset.name;
+      const designation = this.dataset.designation;
+      const userId = this.dataset.userId;
+
+      document.getElementById('editOfficerForm').action = '/departments/officers/' + id + '/edit';
+      document.getElementById('editOfficerName').value = name;
+      document.getElementById('editOfficerRank').value = designation;
+      document.getElementById('editOfficerUser').value = userId;
+      document.getElementById('editOfficerModal').classList.add('active');
+    });
+  });
+
+  document.querySelectorAll('.btn-delete-officer').forEach(button => {
+    button.addEventListener('click', function () {
+      const id = this.dataset.id;
+      const name = this.dataset.name;
+
+      document.getElementById('deleteOfficerForm').action = '/departments/officers/' + id + '/delete';
+      document.getElementById('deleteOfficerName').textContent = name;
+      document.getElementById('deleteOfficerModal').classList.add('active');
+    });
+  });
+});
+</script>

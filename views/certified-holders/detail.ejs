@@ -1,0 +1,390 @@
+<%
+  const h = (typeof holder !== 'undefined' && holder) ? holder : {};
+  const evidenceMatches = (typeof matchingEvidence !== 'undefined' && Array.isArray(matchingEvidence)) ? matchingEvidence : [];
+  const isExpired = new Date(h.expiry_date) < new Date();
+  const hStatus = (h.status || 'ACTIVE').toUpperCase();
+%>
+
+<!-- Breadcrumb -->
+<div class="breadcrumb">
+  <a href="/certified-holders">Certified Holders</a>
+  <span class="sep">›</span>
+  <span class="text-accent"><%= h.license_number || 'Dossier' %></span>
+</div>
+
+<!-- Header -->
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title">
+      <span class="icon">🎯</span>
+      <%= h.holder_full_name || 'Certified Holder Dossier' %>
+    </h1>
+    <p class="cyber-page-subtitle">
+      <span class="font-mono text-accent"><%= h.license_number || '—' %></span>
+      &nbsp;·&nbsp;
+      <span class="cyber-badge cyber-badge-<%= hStatus.toLowerCase() %>">
+        <% if (hStatus === 'ACTIVE') { %>🟢<% } %>
+        <% if (hStatus === 'SUSPENDED') { %>🟡<% } %>
+        <% if (hStatus === 'REVOKED') { %>🔴<% } %>
+        <% if (hStatus === 'EXPIRED') { %>⚪<% } %>
+        <%= hStatus %>
+      </span>
+      <% if (isExpired && hStatus === 'ACTIVE') { %>
+        &nbsp;<span class="cyber-badge cyber-badge-tampered cyber-badge-sm">EXPIRED VALIDITY</span>
+      <% } %>
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <button type="button" class="cyber-btn cyber-btn-secondary" onclick="window.print()">
+      <span class="icon">🖨️</span> Print Dossier
+    </button>
+    <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('statusModal').classList.add('active')">
+      <span class="icon">📝</span> Update Status
+    </button>
+    <a href="/certified-holders" class="cyber-btn cyber-btn-ghost">← Directory</a>
+  </div>
+</div>
+
+<!-- Printable Dossier Watermark & Header (Visible in print) -->
+<div class="print-only" style="display: none;">
+  <div style="border-bottom: 2px solid #000; padding-bottom: 12px; margin-bottom: 20px;">
+    <h2 style="margin: 0; font-size: 20px; text-transform: uppercase;">Forensic Evidence Management Information System (FEMIS)</h2>
+    <h3 style="margin: 4px 0; font-size: 16px; color: #333;">Official Firearms & Ballistics Registry — Certified Holder Dossier</h3>
+    <p style="margin: 2px 0; font-size: 11px; color: #666;">Generated on <%= new Date().toISOString() %> | Confidential Law Enforcement Record</p>
+  </div>
+</div>
+
+<!-- Cross-Reference Warning Banner if Serial Matches Evidence -->
+<% if (evidenceMatches.length > 0) { %>
+  <div class="cyber-alert cyber-alert-error fade-in mb-3" role="cyber-alert">
+    <div style="font-weight: 700; font-size: 14px; margin-bottom: 4px;">
+      ⚠️ CRITICAL BALLISTIC MATCH DETECTED
+    </div>
+    <div>
+      The registered serial number <code class="mono-id"><%= h.serial_number %></code> matches <%= evidenceMatches.length %> confiscated firearm record(s) in active forensic cases. Review the cross-reference section below.
+    </div>
+  </div>
+<% } %>
+
+<!-- Overview Telemetry Grid -->
+<div class="detail-grid fade-in mb-3">
+  <div class="detail-item">
+    <div class="detail-label">License Number</div>
+    <div class="detail-value font-mono text-accent font-bold"><%= h.license_number || '—' %></div>
+  </div>
+  <div class="detail-item">
+    <div class="detail-label">Regulatory Status</div>
+    <div class="detail-value">
+      <span class="cyber-badge cyber-badge-<%= hStatus.toLowerCase() %>"><%= hStatus %></span>
+    </div>
+  </div>
+  <div class="detail-item">
+    <div class="detail-label">Weapon Classification</div>
+    <div class="detail-value"><%= h.firearm_type || '—' %></div>
+  </div>
+  <div class="detail-item">
+    <div class="detail-label">Weapon Serial #</div>
+    <div class="detail-value mono-id"><%= h.serial_number || '—' %></div>
+  </div>
+  <div class="detail-item">
+    <div class="detail-label">Registered Contact</div>
+    <div class="detail-value"><%= h.contact_number || '—' %></div>
+  </div>
+  <div class="detail-item">
+    <div class="detail-label">License Expiry</div>
+    <div class="detail-value font-mono" style="<%= isExpired ? 'color: var(--status-danger); font-weight: bold;' : '' %>">
+      <%= h.expiry_date || '—' %> <%= isExpired ? '(Expired)' : '' %>
+    </div>
+  </div>
+</div>
+
+<!-- Section Cards Grid -->
+<div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px;" class="fade-in mb-3">
+  
+  <!-- Holder Profile Card -->
+  <div class="cyber-card">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">👤</span> Holder Profile</h3>
+    </div>
+    <div class="d-flex flex-column gap-2" style="font-size: 14px;">
+      <div>
+        <span class="text-muted text-sm d-block">Full Legal Name</span>
+        <span class="font-bold" style="color: var(--text-primary); font-size: 15px;"><%= h.holder_full_name %></span>
+      </div>
+      <div>
+        <span class="text-muted text-sm d-block">Contact Phone</span>
+        <span class="font-mono"><%= h.contact_number %></span>
+      </div>
+      <div>
+        <span class="text-muted text-sm d-block">Registered Weapon Storage Address</span>
+        <span style="color: var(--text-secondary); line-height: 1.6;"><%= h.registered_address %></span>
+      </div>
+      <div class="d-flex justify-between" style="border-top: 1px solid var(--border-default); padding-top: 10px; margin-top: 6px;">
+        <div>
+          <span class="text-muted text-sm d-block">Record Registered</span>
+          <span class="text-sm font-mono text-muted"><%= h.created_at || '—' %></span>
+        </div>
+        <div>
+          <span class="text-muted text-sm d-block">Last Telemetry Update</span>
+          <span class="text-sm font-mono text-muted"><%= h.updated_at || '—' %></span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Weapon Telemetry Card -->
+  <div class="cyber-card">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">🔫</span> Firearm Specifications</h3>
+    </div>
+    <div class="d-flex flex-column gap-2" style="font-size: 14px;">
+      <div>
+        <span class="text-muted text-sm d-block">Firearm Make & Model</span>
+        <span class="font-bold" style="color: var(--text-primary); font-size: 15px;"><%= h.firearm_make_model %></span>
+      </div>
+      <div class="d-flex justify-between">
+        <div>
+          <span class="text-muted text-sm d-block">Weapon Category</span>
+          <span class="cyber-badge cyber-badge-officer cyber-badge-sm mt-1"><%= h.firearm_type %></span>
+        </div>
+        <div>
+          <span class="text-muted text-sm d-block">Caliber / Chambering</span>
+          <span class="mono-id font-bold"><%= h.caliber %></span>
+        </div>
+      </div>
+      <div>
+        <span class="text-muted text-sm d-block">Serial Number (Ballistics ID)</span>
+        <div class="d-flex gap-2 align-center mt-1">
+          <span class="mono-id font-bold">
+            <%= h.serial_number %>
+          </span>
+          <button type="button" class="cyber-btn cyber-btn-ghost cyber-btn-sm" onclick="navigator.clipboard.writeText('<%= h.serial_number %>'); this.innerText = 'Copied!'; setTimeout(() => this.innerText = 'Copy', 2000);">
+            Copy
+          </button>
+        </div>
+      </div>
+      <div style="border-top: 1px solid var(--border-default); padding-top: 10px; margin-top: 6px;">
+        <span class="text-muted text-sm d-block">Ballistic Cross-Match Status</span>
+        <% if (evidenceMatches.length > 0) { %>
+          <span class="cyber-badge cyber-badge-tampered mt-1">MATCH FOUND IN EVIDENCE</span>
+        <% } else { %>
+          <span class="cyber-badge cyber-badge-match mt-1">NO ACTIVE SEIZURE MATCHES</span>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+  <!-- Licensing Authorization Card -->
+  <div class="cyber-card">
+    <div class="cyber-card-header">
+      <h3 class="cyber-card-title"><span class="icon">📜</span> Licensing & Regulatory</h3>
+    </div>
+    <div class="d-flex flex-column gap-2" style="font-size: 14px;">
+      <div>
+        <span class="text-muted text-sm d-block">Arms License Number</span>
+        <span class="font-mono font-bold text-accent"><%= h.license_number %></span>
+      </div>
+      <div>
+        <span class="text-muted text-sm d-block">Issuing Authority</span>
+        <span style="color: var(--text-primary);"><%= h.issuing_authority %></span>
+      </div>
+      <div class="d-flex justify-between">
+        <div>
+          <span class="text-muted text-sm d-block">Issue Date</span>
+          <span class="font-mono"><%= h.issue_date %></span>
+        </div>
+        <div>
+          <span class="text-muted text-sm d-block">Expiry Date</span>
+          <span class="font-mono" style="<%= isExpired ? 'color: var(--status-danger); font-weight: bold;' : '' %>">
+            <%= h.expiry_date %>
+          </span>
+        </div>
+      </div>
+      <div style="border-top: 1px solid var(--border-default); padding-top: 10px; margin-top: 6px;">
+        <span class="text-muted text-sm d-block">Legal Compliance</span>
+        <% if (hStatus === 'ACTIVE' && !isExpired) { %>
+          <span class="cyber-badge cyber-badge-active mt-1">COMPLIANT & ACTIVE</span>
+        <% } else if (hStatus === 'SUSPENDED') { %>
+          <span class="cyber-badge cyber-badge-suspended mt-1">INQUIRY SUSPENSION</span>
+        <% } else if (hStatus === 'REVOKED') { %>
+          <span class="cyber-badge cyber-badge-revoked mt-1">LICENSE REVOKED</span>
+        <% } else { %>
+          <span class="cyber-badge cyber-badge-expired mt-1">VALIDITY EXPIRED</span>
+        <% } %>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Official Verification Notes & Audit Trail -->
+<div class="cyber-card fade-in mb-3">
+  <div class="cyber-card-header d-flex justify-between align-center">
+    <h3 class="cyber-card-title"><span class="icon">📋</span> Official Verification Notes & Telemetry Trail</h3>
+    <button type="button" class="cyber-btn cyber-btn-secondary cyber-btn-sm" onclick="document.getElementById('statusModal').classList.add('active')">
+      ➕ Add Status Note
+    </button>
+  </div>
+  <% if (h.notes) { %>
+    <div style="background: var(--bg-elevated); border: 1px solid var(--border-default); border-radius: var(--radius-sm); padding: 16px; font-family: var(--font-mono); font-size: 13px; color: var(--text-secondary); white-space: pre-wrap; line-height: 1.7;">
+<%= h.notes %>
+    </div>
+  <% } else { %>
+    <div class="cyber-empty-state" style="padding: 24px;">
+      <p class="text-sm text-muted">No additional remarks or inspection notes recorded.</p>
+    </div>
+  <% } %>
+</div>
+
+<!-- Ballistic Cross-Reference with Confiscated Case Evidence -->
+<div class="cyber-card fade-in mb-3">
+  <div class="cyber-card-header">
+    <h3 class="cyber-card-title"><span class="icon">🔍</span> Forensic Case Cross-Reference Telemetry</h3>
+    <span class="text-sm text-muted">Automated query against confiscated crime scene firearms</span>
+  </div>
+
+  <% if (evidenceMatches.length === 0) { %>
+    <div class="cyber-alert cyber-alert-success forensic-clear-state" role="status">
+      <div>
+        <div class="font-bold">Clean forensic record</div>
+        <div class="text-sm text-muted">No evidence firearms or confiscated weapons in active cases match serial <code class="mono-id"><%= h.serial_number %></code>.</div>
+      </div>
+    </div>
+  <% } else { %>
+    <div class="cyber-table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Case #</th>
+            <th>Location</th>
+            <th>Weapon Seized</th>
+            <th>Matched Serial</th>
+            <th>Assigned Officer</th>
+            <th>Case Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% evidenceMatches.forEach(em => { %>
+            <tr>
+              <td><span class="mono-id"><%= em.case_no %></span></td>
+              <td><%= em.case_address %></td>
+              <td><%= em.make_model %></td>
+              <td><span class="mono-id font-bold" style="color: var(--status-danger);"><%= em.serial_number %></span></td>
+              <td><%= em.officer_name || 'Unassigned' %></td>
+              <td><span class="cyber-badge cyber-badge-<%= em.case_status.toLowerCase() %>"><%= em.case_status %></span></td>
+              <td><a href="/cases/<%= em.case_id %>" class="cyber-btn cyber-btn-ghost cyber-btn-sm">Inspect Case →</a></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<!-- Status Update Modal -->
+<div class="cyber-modal-overlay" id="statusModal">
+  <div class="cyber-modal">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title">Update Holder Status</h2>
+      <button class="cyber-modal-close" onclick="document.getElementById('statusModal').classList.remove('active')">✕</button>
+    </div>
+    <form method="POST" action="/certified-holders/<%= h.id %>/status">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Holder Name</label>
+        <input type="text" class="cyber-form-input" value="<%= h.holder_full_name %> (<%= h.license_number %>)" disabled>
+      </div>
+
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">New Regulatory Status *</label>
+        <select name="status" class="cyber-form-select" required>
+          <option value="ACTIVE" <%= hStatus === 'ACTIVE' ? 'selected' : '' %>>🟢 ACTIVE — Certified & Compliant</option>
+          <option value="SUSPENDED" <%= hStatus === 'SUSPENDED' ? 'selected' : '' %>>🟡 SUSPENDED — Temporary Hold / Inquiry</option>
+          <option value="REVOKED" <%= hStatus === 'REVOKED' ? 'selected' : '' %>>🔴 REVOKED — Barred / Seizure Order</option>
+          <option value="EXPIRED" <%= hStatus === 'EXPIRED' ? 'selected' : '' %>>⚪ EXPIRED — Overdue for Renewal</option>
+        </select>
+      </div>
+
+      <div class="cyber-form-group">
+        <label class="cyber-form-label">Reason / Inquiry Details</label>
+        <textarea name="status_reason" class="cyber-form-textarea" rows="3" 
+                  placeholder="Specify official rationale, order number, or reason for this status change..."></textarea>
+      </div>
+
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" onclick="document.getElementById('statusModal').classList.remove('active')">Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-primary">Save Status Update</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Print Styles -->
+<style>
+@media print {
+  body {
+    background: #0a0b0e !important;
+    color: #e8fbff !important;
+    font-size: 12pt !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .cyber-app {
+    display: block !important;
+  }
+  .sidebar, .cyber-page-header .d-flex, .breadcrumb, .cyber-modal-overlay, .cyber-mobile-menu-btn, button, .cyber-btn {
+    display: none !important;
+  }
+  .cyber-main-content {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .print-only {
+    display: block !important;
+  }
+  .cyber-panel {
+    border: 1px solid rgba(0, 240, 255, .45) !important;
+    background: #12141c !important;
+    color: #e8fbff !important;
+    box-shadow: 0 0 10px rgba(0, 240, 255, .2) !important;
+    page-break-inside: avoid;
+    margin-bottom: 16px !important;
+  }
+  .cyber-card-header {
+    border-bottom: 1px solid rgba(0, 240, 255, .45) !important;
+  }
+  .cyber-card-title, h1, h2, h3 {
+    color: #00f0ff !important;
+  }
+  .detail-grid {
+    grid-template-columns: repeat(3, 1fr) !important;
+    border: 1px solid rgba(0, 240, 255, .45) !important;
+    background: #12141c !important;
+  }
+  .detail-item {
+    border-bottom: 1px solid rgba(0, 240, 255, .18) !important;
+    background: #12141c !important;
+  }
+  .detail-label {
+    color: #a8c3d2 !important;
+  }
+  .detail-value {
+    color: #e8fbff !important;
+  }
+  .cyber-badge {
+    border: 1px solid rgba(0, 240, 255, .45) !important;
+    color: #00f0ff !important;
+    background: rgba(0, 240, 255, .08) !important;
+  }
+}
+</style>
+
+<% if (typeof isPrint !== 'undefined' && isPrint) { %>
+  <script>
+    window.addEventListener('load', () => {
+      window.print();
+    });
+  </script>
+<% } %>

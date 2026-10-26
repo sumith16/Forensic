@@ -1,0 +1,39 @@
+<main class="login-viewport">
+  <section class="login-console-card fade-in" aria-labelledby="login-title">
+    <div class="login-brand">
+      <img class="login-brand-logo" src="/images/logo.png" alt="">
+      <h1 id="login-title">FEMIS</h1>
+      <p>Forensic Evidence Management System</p>
+    </div>
+
+    <form method="POST" action="/login">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+
+      <% if (query && query.error) { %>
+        <div class="cyber-alert cyber-alert-error" role="alert">⚠ <%= query.error %></div>
+      <% } %>
+      <% if (query && query.success) { %>
+        <div class="cyber-alert cyber-alert-success" role="status">✓ <%= query.success %></div>
+      <% } %>
+
+      <div class="cyber-form-group">
+        <label class="cyber-form-label" for="username">Username</label>
+        <input type="text" id="username" name="username" class="cyber-form-input" placeholder="Enter your username" required autofocus autocomplete="username">
+      </div>
+
+      <div class="cyber-form-group">
+        <label class="cyber-form-label" for="password">Password</label>
+        <input type="password" id="password" name="password" class="cyber-form-input" placeholder="Enter your password" required autocomplete="current-password">
+      </div>
+
+      <button type="submit" class="cyber-btn cyber-btn-primary w-full login-submit">
+        🔐 Sign In
+      </button>
+    </form>
+
+    <div class="login-footer">
+      <p>Authorized Personnel Only</p>
+      <p class="mt-1 text-xs">Protected Government System · Access Restricted</p>
+    </div>
+  </section>
+</main>

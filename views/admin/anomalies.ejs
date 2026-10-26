@@ -1,0 +1,65 @@
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title"><span class="icon">🛡️</span> AI Security &amp; Anomaly Audit</h1>
+    <p class="cyber-page-subtitle">Rule-based risk scoring of custody activity and stored evidence integrity</p>
+  </div>
+  <a href="/admin" class="cyber-btn cyber-btn-secondary">← Dashboard</a>
+</div>
+
+<div class="cyber-card fade-in">
+  <div class="cyber-card-header">
+    <h3 class="cyber-card-title">Flagged Events <span class="cyber-badge cyber-badge-opened"><%= anomalies.length %></span></h3>
+    <span class="text-sm text-muted">Scores are heuristic alerts for human review, not findings of misconduct.</span>
+  </div>
+  <% if (!anomalies.length) { %>
+    <div class="cyber-empty-state"><div class="icon">✓</div><p>No anomalous events were detected in the current scan.</p></div>
+  <% } else { %>
+    <div class="cyber-table-wrap">
+      <table>
+        <thead><tr><th>Risk</th><th>Event</th><th>Case</th><th>Flag reason</th><th>Status</th><th>Review</th></tr></thead>
+        <tbody>
+          <% anomalies.forEach((item) => {
+            const level = item.risk_score >= 70 ? 'critical' : item.risk_score >= 35 ? 'medium' : 'low';
+          %>
+            <tr>
+              <td>
+                <span class="cyber-risk-badge risk-<%= level %>"><%= level.toUpperCase() %></span>
+                <div class="text-xs text-muted mt-1">Score <%= item.risk_score %>/100</div>
+              </td>
+              <td>
+                <strong><%= item.action %> <%= item.entity_type %></strong>
+                <div class="font-mono text-xs text-muted">Audit #<%= item.audit_log_id %> · <%= item.event_at %></div>
+                <div class="text-xs text-muted"><%= item.actor || 'System' %></div>
+              </td>
+              <td>
+                <% if (item.case_no) { %>
+                  <a href="/cases/<%= item.case_id %>"><%= item.case_no %></a>
+                <% } else { %>—<% } %>
+              </td>
+              <td><%= item.flag_reason %></td>
+              <td><span class="cyber-badge <%= item.status === 'UNRESOLVED' ? 'cyber-badge-pending' : item.status === 'INVESTIGATING' ? 'cyber-badge-opened' : 'cyber-badge-closed' %>"><%= item.status %></span></td>
+              <td>
+                <% if (item.status !== 'DISMISSED') { %>
+                  <div class="d-flex gap-1">
+                    <% if (item.status !== 'INVESTIGATING') { %>
+                      <form method="POST" action="/admin/anomalies/<%= item.id %>/status">
+                        <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                        <input type="hidden" name="status" value="INVESTIGATING">
+                        <button class="cyber-btn cyber-btn-secondary cyber-btn-sm" type="submit">Investigate</button>
+                      </form>
+                    <% } %>
+                    <form method="POST" action="/admin/anomalies/<%= item.id %>/status">
+                      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+                      <input type="hidden" name="status" value="DISMISSED">
+                      <button class="cyber-btn cyber-btn-ghost cyber-btn-sm" type="submit">Dismiss</button>
+                    </form>
+                  </div>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>

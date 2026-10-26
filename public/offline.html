@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#02040a">
+  <title>Offline | FEMIS</title>
+  <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+  <main class="offline-page">
+    <section class="cyber-card offline-card">
+      <span class="eyebrow">FIELD MODE</span>
+      <h1 class="page-title">You are offline</h1>
+      <p class="text-muted">Case pages and evidence files are not cached. Enter a known case ID and unlock the passphrase you set while signed in to store encrypted notes and coordinate observations on this device. A lost passphrase cannot be recovered.</p>
+      <form id="caseMessageForm" data-case-id="" data-offline-only="true" class="case-message-form">
+        <div class="form-group">
+          <label class="form-label" for="offlineCaseId">Case ID</label>
+          <input class="form-input" type="number" id="offlineCaseId" name="case_id" min="1" required>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="offlineRecordType">Record type</label>
+          <select class="form-select" id="offlineRecordType" name="record_type">
+            <option value="NOTE">Internal case note</option>
+            <option value="FIELD_OBSERVATION">Field coordinate observation</option>
+          </select>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label class="form-label" for="offlineLatitude">Latitude</label><input class="form-input" id="offlineLatitude" name="latitude" type="number" min="-90" max="90" step="any"></div>
+          <div class="form-group"><label class="form-label" for="offlineLongitude">Longitude</label><input class="form-input" id="offlineLongitude" name="longitude" type="number" min="-180" max="180" step="any"></div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="offlineNote">Note</label>
+          <textarea class="form-textarea" id="offlineNote" name="note" maxlength="5000" required></textarea>
+        </div>
+        <button class="btn btn-copper" type="submit">Save encrypted field record</button>
+      </form>
+      <form id="offlinePinForm" class="gap-2 mt-3">
+        <input id="offlinePin" class="form-input" type="password" minlength="8" autocomplete="new-password" aria-label="Local offline passphrase" placeholder="Local passphrase (8+ characters)" required>
+        <button class="btn btn-secondary" type="submit">Unlock local encryption</button>
+      </form>
+      <p id="offlinePinStatus" class="text-sm text-muted" role="status">Offline storage is locked.</p>
+      <p id="offlineQueueStatus" class="text-xs text-muted" role="status">Checking encrypted records on this device...</p>
+      <a class="btn btn-ghost mt-3" href="/">Return to FEMIS</a>
+    </section>
+  </main>
+  <script src="/assets/js/offline-field.js"></script>
+</body>
+</html>

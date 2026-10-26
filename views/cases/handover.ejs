@@ -1,0 +1,230 @@
+<div class="cyber-page-header">
+  <div>
+    <h1 class="cyber-page-title"><span class="icon">▦</span> Evidence Handover</h1>
+    <p class="cyber-page-subtitle">Encrypted, signed, single-use custody transfer with a 15-minute expiry and GPS capture</p>
+  </div>
+  <a href="<%= typeof c !== 'undefined' && c ? `/cases/${c.case_id}` : '/cases' %>" class="cyber-btn cyber-btn-secondary">← Back</a>
+</div>
+
+<% if (mode === 'issue') { %>
+  <div class="handover-issue-layout">
+    <div class="cyber-card">
+      <div class="cyber-card-header"><h3 class="cyber-card-title">Transfer Details</h3></div>
+      <div class="detail-grid">
+        <div class="detail-item"><div class="detail-label">Case</div><div class="detail-value font-mono"><%= c.case_no %></div></div>
+        <div class="detail-item"><div class="detail-label">Evidence ID</div><div class="detail-value font-mono">#<%= evidence.evidence_id %></div></div>
+      </div>
+      <p class="mt-3"><strong><%= evidence.description || 'Evidence item' %></strong></p>
+      <p class="text-sm text-muted mt-2">Have the receiving forensic technician scan this code while signed into FEMIS. The code expires at <span class="font-mono"><%= new Date(expiresAt).toLocaleTimeString() %></span> and can only be used once.</p>
+      <% if (can('verify_handover') || can('handover_evidence')) { %>
+        <a href="/cases/handover/scan" class="cyber-btn cyber-btn-primary mt-3">Open Technician Scanner</a>
+      <% } %>
+    </div>
+    <div class="cyber-card qr-card">
+      <div id="handoverQr" class="handover-qr" aria-label="Single-use evidence transfer QR code"></div>
+      <span class="cyber-badge cyber-badge-pending mt-2">EXPIRES <%= new Date(expiresAt).toLocaleTimeString() %></span>
+    </div>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script>
+    const handoverToken = '<%= token %>';
+    new QRCode(document.getElementById('handoverQr'), {
+      text: handoverToken,
+      width: 240,
+      height: 240,
+      colorDark: '#0b0f19',
+      colorLight: '#ffffff',
+      correctLevel: QRCode.CorrectLevel.M
+    });
+  </script>
+<% } else { %>
+  <div class="cyber-card scanner-card handover-launch-card">
+    <div class="handover-scan-mark" aria-hidden="true">▦</div>
+    <h2 class="cyber-card-title">Evidence custody scanner</h2>
+    <p class="text-sm text-muted mb-3">Scan an evidence sticker to create a time-limited transfer QR, or scan the receiver's transfer QR to record custody.</p>
+    <p class="text-sm text-muted mb-3">Camera access is requested when you start scanning, not during installation. Allow camera access when prompted. Mobile browsers require a secure HTTPS connection.</p>
+    <button type="button" id="openScanner" class="cyber-btn cyber-btn-primary">Open camera scanner</button>
+  </div>
+
+  <div class="cyber-modal-overlay handover-scanner-modal" id="scannerModal">
+    <div class="cyber-modal scanner-modal" role="dialog" aria-modal="true" aria-labelledby="scannerTitle">
+      <div class="cyber-modal-header">
+        <div>
+          <span class="eyebrow">CHAIN OF CUSTODY</span>
+          <h2 class="cyber-modal-title" id="scannerTitle">Scan evidence QR</h2>
+        </div>
+        <button type="button" id="closeScanner" class="cyber-modal-close" aria-label="Close scanner">✕</button>
+      </div>
+      <p class="text-sm text-muted mb-3">Position the QR code inside the frame. Scanning will securely identify the evidence or transfer.</p>
+      <div id="handoverReader" class="handover-reader"></div>
+      <div id="handoverResult" class="handover-result" role="status" aria-live="polite">Scanner ready. Start the camera when you are ready.</div>
+      <button type="button" id="startScanner" class="cyber-btn cyber-btn-primary mt-3">Start camera scanner</button>
+      <div id="generatedTransfer" class="generated-transfer cyber-card mt-3" hidden>
+        <h3>Transfer QR generated</h3>
+        <p id="generatedTransferDetails" class="text-sm text-muted"></p>
+        <p class="text-sm">Show this temporary code to the receiving staff member for verification.</p>
+        <div id="generatedTransferQr" class="handover-qr"></div>
+      </div>
+    </div>
+  </div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script>
+    (function () {
+      const result = document.getElementById('handoverResult');
+      const startButton = document.getElementById('startScanner');
+      const scannerModal = document.getElementById('scannerModal');
+      const openButton = document.getElementById('openScanner');
+      const closeButton = document.getElementById('closeScanner');
+      const csrf = '<%= csrfToken %>';
+      const canInitiate = <%= canInitiateHandover ? 'true' : 'false' %>;
+      const canVerify = <%= canVerifyHandover ? 'true' : 'false' %>;
+      let scanner;
+      let processing = false;
+
+      function showMessage(message, success) {
+        result.textContent = message;
+        result.className = `handover-result ${success ? 'success' : 'error'}`;
+      }
+
+      async function stopScanner() {
+        if (!scanner) return;
+        const activeScanner = scanner;
+        scanner = null;
+        try {
+          if (activeScanner.isScanning) await activeScanner.stop();
+          activeScanner.clear();
+        } catch (error) {
+          console.error('Could not stop the evidence QR scanner:', error);
+        }
+      }
+
+      openButton.addEventListener('click', function () {
+        scannerModal.classList.add('active');
+        closeButton.focus();
+      });
+      closeButton.addEventListener('click', async function () {
+        await stopScanner();
+        scannerModal.classList.remove('active');
+        openButton.focus();
+      });
+      scannerModal.addEventListener('click', async function (event) {
+        if (event.target !== scannerModal) return;
+        await stopScanner();
+        scannerModal.classList.remove('active');
+        openButton.focus();
+      });
+      scannerModal.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && scannerModal.classList.contains('active')) {
+          stopScanner();
+          openButton.focus();
+        }
+      });
+
+      async function finishTransfer(qrText) {
+        if (processing) return;
+        processing = true;
+        try {
+          await stopScanner();
+          if (qrText.startsWith('{')) {
+            if (!canInitiate) throw new Error('Your account cannot initiate evidence handovers.');
+            const response = await fetch('/cases/handover/scan-evidence', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+              body: JSON.stringify({ qr: qrText })
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(data.error || 'Could not initiate this evidence transfer.');
+            if (!window.QRCode) throw new Error('QR generator could not be loaded; the transfer token was created but cannot be displayed.');
+            const generatedTransfer = document.getElementById('generatedTransfer');
+            document.getElementById('generatedTransferDetails').textContent =
+              `Case ${data.case_no} · Evidence #${data.evidence_id} · Expires ${new Date(data.expires_at).toLocaleTimeString()}`;
+            document.getElementById('generatedTransferQr').replaceChildren();
+            new QRCode(document.getElementById('generatedTransferQr'), {
+              text: data.handoff_qr,
+              width: 240,
+              height: 240,
+              correctLevel: QRCode.CorrectLevel.M
+            });
+            generatedTransfer.hidden = false;
+            showMessage('Evidence verified. Show the generated transfer QR to the receiving staff member.', true);
+            processing = false;
+            scanner = null;
+            startButton.disabled = false;
+            startButton.textContent = 'Scan another evidence label';
+            return;
+          }
+          if (!canVerify) throw new Error('Your account cannot verify evidence handovers.');
+          if (!navigator.geolocation) throw new Error('This device does not support GPS location.');
+          const position = await new Promise((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+              enableHighAccuracy: true,
+              timeout: 15000,
+              maximumAge: 0
+            });
+          });
+          const response = await fetch('/cases/handover/verify', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf },
+            body: JSON.stringify({
+              token: qrText,
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude
+            })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'Transfer could not be recorded.');
+          showMessage(`Transfer recorded · ${data.case_no} · Evidence #${data.evidence_id} · ${new Date(data.transferred_at).toLocaleString()}`, true);
+          startButton.disabled = true;
+        } catch (error) {
+          showMessage(error.message || 'Could not capture GPS location. Allow location access and scan again.', false);
+          await stopScanner();
+          processing = false;
+          startButton.disabled = false;
+          startButton.textContent = 'Scan again';
+        }
+      }
+
+      startButton.addEventListener('click', async function () {
+        if (!canInitiate && !canVerify) return showMessage('Your account does not have handover permissions.', false);
+        if (!window.Html5Qrcode) return showMessage('QR camera library could not be loaded.', false);
+        if (!window.isSecureContext || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return showMessage('Camera access requires a secure connection. Open this page over HTTPS, then allow camera access in your browser.', false);
+        }
+        startButton.disabled = true;
+        try {
+          scanner = new Html5Qrcode('handoverReader');
+          await scanner.start(
+            { facingMode: 'environment' },
+            { fps: 10, qrbox: { width: 240, height: 240 } },
+            finishTransfer,
+            function () {}
+          );
+          showMessage('Camera active. Align the QR code inside the frame.', true);
+        } catch (error) {
+          await stopScanner();
+          startButton.disabled = false;
+          console.error('Could not start the evidence QR scanner:', error);
+          const errorName = error && typeof error === 'object' ? error.name : '';
+          const errorDetail = typeof error === 'string'
+            ? error
+            : error && typeof error.message === 'string'
+              ? error.message
+              : String(error || '');
+          const message = errorName === 'NotAllowedError'
+            ? 'Camera access was denied. Allow access in the app permission prompt. On Windows, also enable Camera access and desktop app access in Settings > Privacy & security > Camera, then restart FEMIS.'
+            : errorName === 'NotFoundError'
+              ? 'No camera was found. Connect or enable a camera, then try again.'
+              : errorName === 'NotReadableError'
+                ? 'The camera could not be opened. Close other apps using it and check your operating system camera privacy settings.'
+                : errorName === 'OverconstrainedError' || errorName === 'ConstraintNotSatisfiedError'
+                  ? 'The preferred camera mode is unavailable. Check that your camera is enabled and try again.'
+                  : errorDetail
+                    ? `Could not start the camera (${errorName || 'scanner error'}): ${errorDetail}`
+                    : `Could not start the camera (${errorName || 'unknown error'}). Check the app or operating system camera permissions.`;
+          showMessage(message, false);
+        }
+      });
+    })();
+  </script>
+<% } %>

@@ -1,0 +1,124 @@
+<aside class="cyber-sidebar" id="appSidebar" aria-label="Application navigation">
+  <div class="cyber-sidebar-brand">
+    <img class="cyber-brand-icon cyber-brand-logo" src="/images/logo.png" alt="">
+    <div class="cyber-brand-copy">
+      <h1>FEMIS</h1>
+      <span>FORENSIC OPS CONSOLE</span>
+    </div>
+  </div>
+
+  <nav class="cyber-sidebar-nav" aria-label="Main navigation">
+    <div class="cyber-nav-section">
+      <div class="cyber-nav-label">Main</div>
+      <% if (can('view_admin_dashboard')) { %>
+        <a href="/admin" class="cyber-nav-item <%= activePage === 'dashboard' ? 'active' : '' %>">
+          <span class="cyber-nav-icon" aria-hidden="true">◫</span> Dashboard
+        </a>
+      <% } %>
+      <% if (can('manage_users') || can('manage_roles')) { %>
+        <a href="/admin/users-and-roles" class="cyber-nav-item <%= activePage === 'access-control' ? 'active' : '' %>">
+          <span class="cyber-nav-icon" aria-hidden="true">◇</span> Access Control & Users
+        </a>
+      <% } %>
+      <% if (can('view_audit_logs')) { %>
+        <a href="/admin/logs" class="cyber-nav-item <%= activePage === 'audit' ? 'active' : '' %>">
+          <span class="cyber-nav-icon" aria-hidden="true">▤</span> Audit Logs
+        </a>
+      <% } %>
+      <% if (can('verify_audit_integrity')) { %>
+        <a href="/admin/integrity" class="cyber-nav-item <%= activePage === 'integrity' ? 'active' : '' %>">
+          <span class="cyber-nav-icon" aria-hidden="true">✓</span> Audit Integrity
+        </a>
+      <% } %>
+      <% if (can('review_anomalies')) { %>
+        <a href="/admin/anomalies" class="cyber-nav-item <%= activePage === 'anomalies' ? 'active' : '' %>">
+          <span class="cyber-nav-icon" aria-hidden="true">!</span> Anomaly Review
+        </a>
+      <% } %>
+      <% if (can('manage_departments')) { %>
+        <a href="/departments" class="cyber-nav-item <%= activePage === 'departments' ? 'active' : '' %>">
+          <span class="cyber-nav-icon" aria-hidden="true">▦</span> Departments
+        </a>
+      <% } %>
+      <a href="/cases" class="cyber-nav-item <%= activePage === 'cases' ? 'active' : '' %>">
+        <span class="cyber-nav-icon" aria-hidden="true">▣</span> Cases
+      </a>
+      <% if (can('view_map')) { %>
+      <a href="/map" class="cyber-nav-item <%= activePage === 'map' ? 'active' : '' %>">
+        <span class="cyber-nav-icon" aria-hidden="true">⌖</span> Crime Scene Map
+      </a>
+      <% } %>
+      <% if (can('verify_handover') || can('handover_evidence')) { %>
+        <a href="/cases/handover/scan" class="cyber-nav-item <%= activePage === 'handover' ? 'active' : '' %>">
+          <span class="cyber-nav-icon" aria-hidden="true">⌁</span> Scan Evidence Handover
+        </a>
+      <% } %>
+      <% if (can('create_cases')) { %>
+        <a href="/cases/new/create" class="cyber-nav-item <%= activePage === 'create-case' ? 'active' : '' %>">
+          <span class="cyber-nav-icon" aria-hidden="true">＋</span> New Case
+        </a>
+      <% } %>
+    </div>
+
+    <div class="cyber-nav-section">
+      <div class="cyber-nav-label">Forensics</div>
+      <% if (can('compare_images')) { %>
+        <a href="/match" class="cyber-nav-item <%= activePage === 'match' ? 'active' : '' %>">
+          <span class="cyber-nav-icon" aria-hidden="true">⌕</span> Evidence Matching
+        </a>
+        <a href="/match/splitter" class="cyber-nav-item <%= activePage === 'splitter' ? 'active' : '' %>">
+          <span class="cyber-nav-icon" aria-hidden="true">◎</span> Micro-Comparison
+        </a>
+      <% } %>
+      <% if (can('case_search')) { %>
+        <a href="/search" class="cyber-nav-item <%= activePage === 'search' ? 'active' : '' %>">
+          <span class="cyber-nav-icon" aria-hidden="true">⌕</span> Local Case Search
+        </a>
+      <% } %>
+      <% if (can('view_certified_holders')) { %>
+        <a href="/certified-holders" class="cyber-nav-item <%= activePage === 'certified-holders' ? 'active' : '' %>">
+          <span class="cyber-nav-icon" aria-hidden="true">◈</span> Certified Gun Holders
+        </a>
+      <% } %>
+    </div>
+  </nav>
+
+  <div class="cyber-sidebar-footer">
+    <div class="cyber-user-card">
+      <div class="cyber-user-avatar"><%= session.username ? session.username.charAt(0).toUpperCase() : '?' %></div>
+      <div class="cyber-user-info">
+        <div class="cyber-user-name"><%= session.username || 'User' %></div>
+        <div class="cyber-user-role"><%= session.role || '' %></div>
+      </div>
+    </div>
+  </div>
+</aside>
+
+<!-- Change Password Modal -->
+<div class="cyber-modal-overlay" id="pwdModal" aria-hidden="true">
+  <section class="cyber-modal" role="dialog" aria-modal="true" aria-labelledby="pwdModalTitle">
+    <div class="cyber-modal-header">
+      <h2 class="cyber-modal-title" id="pwdModalTitle">Change password</h2>
+      <button class="cyber-modal-close" type="button" data-close-password aria-label="Close change password dialog">✕</button>
+    </div>
+    <form method="POST" action="/auth/change-password">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>">
+      <div class="cyber-form-group">
+        <label class="cyber-form-label" for="currentPassword">Current password</label>
+        <input type="password" id="currentPassword" name="current_password" class="cyber-form-input" autocomplete="current-password" required>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label" for="newPassword">New password</label>
+        <input type="password" id="newPassword" name="new_password" class="cyber-form-input" autocomplete="new-password" minlength="12" required>
+      </div>
+      <div class="cyber-form-group">
+        <label class="cyber-form-label" for="confirmPassword">Confirm new password</label>
+        <input type="password" id="confirmPassword" name="confirm_password" class="cyber-form-input" autocomplete="new-password" minlength="12" required>
+      </div>
+      <div class="d-flex gap-2 justify-between mt-3">
+        <button type="button" class="cyber-btn cyber-btn-secondary" data-close-password>Cancel</button>
+        <button type="submit" class="cyber-btn cyber-btn-primary">Update Password</button>
+      </div>
+    </form>
+  </section>
+</div>
