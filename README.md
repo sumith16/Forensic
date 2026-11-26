@@ -150,6 +150,27 @@ The local HTTP instructions above are for development only. Review
 configuration, encryption-key handling, offline synchronization, and
 operational caveats before deployment.
 
+### Docker Compose deployment
+
+The Compose stack requires deployment-specific values for `POSTGRES_PASSWORD`,
+`SESSION_SECRET`, `HANDOFF_SECRET`, `CASE_MESSAGE_ENCRYPTION_KEY`,
+`ADMIN_INITIAL_PASSWORD`, and `TRUST_PROXY`; it will not start with the example
+placeholders or missing values. Create a private `.env` file from the template
+and replace the placeholders:
+
+```powershell
+Copy-Item .env.example .env
+node -e "const c=require('node:crypto'); for (const name of ['POSTGRES_PASSWORD','SESSION_SECRET','HANDOFF_SECRET']) console.log(name+'='+c.randomBytes(48).toString('hex')); console.log('CASE_MESSAGE_ENCRYPTION_KEY='+c.randomBytes(32).toString('hex'))"
+notepad .env
+docker compose up -d --build
+```
+
+Set `TRUST_PROXY` to the actual trusted proxy hop count or subnet, and choose a
+unique `ADMIN_INITIAL_PASSWORD` of at least 12 characters. The PostgreSQL and
+Chroma ports are bound to loopback for local administration; they are not
+published to external interfaces. Keep `.env` private and preserve the
+encryption key across restarts and backups.
+
 ## Tests
 
 Run the Node.js test suite with:

@@ -9,7 +9,7 @@ const { requirePermission, requireAnyPermission, requireAuth, csrfProtection, au
 const { createZip, renderHtmlToPdf, sha256 } = require('../services/courtPacket');
 const { verifyAuditChain, verifyAuditChainDetails } = require('../services/anomalyDetector');
 const { encryptMessage, decryptMessage } = require('../services/caseMessages');
-const { validateImageUploads } = require('../services/imageUpload');
+const { removeUploadedFiles, validateImageUploads } = require('../services/imageUpload');
 const { evidencePath } = require('../runtimePaths');
 const router = express.Router();
 const handoffSecret = process.env.HANDOFF_SECRET || process.env.SESSION_SECRET || crypto.randomBytes(32);
@@ -697,7 +697,12 @@ router.post('/new/create', requirePermission('create_cases'), upload.fields([
   if ([latitude, longitude, evidenceLatitude, evidenceLongitude].includes(undefined) ||
       ((latitude === null) !== (longitude === null)) ||
       ((evidenceLatitude === null) !== (evidenceLongitude === null))) {
+    await removeUploadedFiles(req);
     return res.redirect('/cases/new/create?error=' + encodeURIComponent('Enter valid latitude and longitude pairs.'));
+  }
+  if (!evidence_type && req.files && Object.values(req.files).some((files) => files.length > 0)) {
+    await removeUploadedFiles(req);
+    return res.status(400).send('Select an evidence type before uploading evidence files.');
   }
 
   // Generate case number
@@ -775,6 +780,7 @@ router.post('/new/create', requirePermission('create_cases'), upload.fields([
     }
     res.redirect(`/cases/${caseId}?success=Case+created+successfully`);
   } catch (e) {
+    await removeUploadedFiles(req);
     console.error('Case creation error:', e);
     res.redirect('/cases/new/create?error=' + encodeURIComponent(e.message));
   }
@@ -814,15 +820,19 @@ router.post('/:id/status', requirePermission('update_case_status'), csrfProtecti
 router.post('/:id/evidence', requirePermission('can_add_evidence'), upload.fields([
   { name: 'photo', maxCount: 1 },
   { name: 'fingerprint', maxCount: 1 }
-]), csrfProtection, validateImageUploads, async (req, res) => {
+]), csrfProtection, validateImageUploads, async (req, res, next) => {
   const caseId = parseInt(req.params.id);
   const caseData = db.prepare('SELECT * FROM cases WHERE case_id = ?').get(caseId);
-  if (!canAccessCase(req, caseData)) return res.status(caseData ? 403 : 404).send(caseData ? 'Forbidden' : 'Case not found.');
+  if (!canAccessCase(req, caseData)) {
+    await removeUploadedFiles(req);
+    return res.status(caseData ? 403 : 404).send(caseData ? 'Forbidden' : 'Case not found.');
+  }
 
   const { type, description, lab_id, processing_method } = req.body;
   const latitude = parseCoordinate(req.body.latitude, -90, 90);
   const longitude = parseCoordinate(req.body.longitude, -180, 180);
   if (latitude === undefined || longitude === undefined || ((latitude === null) !== (longitude === null))) {
+    await removeUploadedFiles(req);
     return res.redirect(`/cases/${caseId}?error=` + encodeURIComponent('Enter a valid latitude and longitude pair.'));
   }
 
@@ -841,9 +851,15 @@ router.post('/:id/evidence', requirePermission('can_add_evidence'), upload.field
   const validMethods = ['RESTORATION', 'DIFFUSION', 'IMAGE_SEGMENTATION', 'PROJECTION_TOMOGRAPHY', 'FILTERATION'];
   const method = validMethods.includes(processing_method) ? processing_method : null;
 
-  const evidenceInfo = db.prepare(
-    'INSERT INTO evidence (case_id, lab_id, processing_method, photo_path, photo_sha256, fingerprint_path, fingerprint_sha256, description, latitude, longitude, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
-  ).run(caseId, lab_id ? parseInt(lab_id) : null, method, photoPath, photoHash, fpPath, fpHash, description || type || '', latitude, longitude, req.session.uid);
+  let evidenceInfo;
+  try {
+    evidenceInfo = db.prepare(
+      'INSERT INTO evidence (case_id, lab_id, processing_method, photo_path, photo_sha256, fingerprint_path, fingerprint_sha256, description, latitude, longitude, created_by) VALUES (?,?,?,?,?,?,?,?,?,?,?)'
+    ).run(caseId, lab_id ? parseInt(lab_id) : null, method, photoPath, photoHash, fpPath, fpHash, description || type || '', latitude, longitude, req.session.uid);
+  } catch (error) {
+    await removeUploadedFiles(req);
+    return next(error);
+  }
 
   const evidenceId = Number(evidenceInfo.lastInsertRowid);
   audit(req.session.uid, 'CREATE', 'EVIDENCE', caseId, null, {
@@ -937,23 +953,30 @@ router.post('/:id/evidence/:evidenceId/delete', requirePermission('can_delete_ev
 });
 
 // ─── Add Suspect ──────────────────────────────────────────────────────────────
-router.post('/:id/suspect', requirePermission('can_modify_suspects'), upload.single('fingerprint'), csrfProtection, validateImageUploads, (req, res) => {
+router.post('/:id/suspect', requirePermission('can_modify_suspects'), upload.single('fingerprint'), csrfProtection, validateImageUploads, async (req, res, next) => {
   const caseId = parseInt(req.params.id);
   const caseData = db.prepare('SELECT * FROM cases WHERE case_id = ?').get(caseId);
-  if (!canAccessCase(req, caseData)) return res.status(caseData ? 403 : 404).send(caseData ? 'Forbidden' : 'Case not found.');
-
-  const { name, age, gender, phone, address } = req.body;
-  let fpPath = null, fpHash = null;
-  if (req.file) {
-    fpPath = path.relative(evidenceDir, req.file.path).replace(/\\/g, '/');
-    fpHash = fileSha256(req.file.path);
+  if (!canAccessCase(req, caseData)) {
+    await removeUploadedFiles(req);
+    return res.status(caseData ? 403 : 404).send(caseData ? 'Forbidden' : 'Case not found.');
   }
 
-  db.prepare(
-    'INSERT INTO suspects (case_id, name, address, age, gender, fingerprint_path, fingerprint_sha256, created_by) VALUES (?,?,?,?,?,?,?,?)'
-  ).run(caseId, name, address || null, age ? parseInt(age) : null, gender || 'UNKNOWN', fpPath, fpHash, req.session.uid);
+  const { name, age, gender, phone, address } = req.body;
+  try {
+    const fpPath = req.file ? path.relative(evidenceDir, req.file.path).replace(/\\/g, '/') : null;
+    const fpHash = req.file ? fileSha256(req.file.path) : null;
+    const addSuspect = db.transaction(() => {
+      db.prepare(
+        'INSERT INTO suspects (case_id, name, address, age, gender, fingerprint_path, fingerprint_sha256, created_by) VALUES (?,?,?,?,?,?,?,?)'
+      ).run(caseId, name, address || null, age ? parseInt(age) : null, gender || 'UNKNOWN', fpPath, fpHash, req.session.uid);
 
-  audit(req.session.uid, 'CREATE', 'SUSPECT', caseId, null, { name, has_fingerprint: !!fpPath }, req.ip);
+      audit(req.session.uid, 'CREATE', 'SUSPECT', caseId, null, { name, has_fingerprint: !!fpPath }, req.ip);
+    });
+    addSuspect();
+  } catch (error) {
+    await removeUploadedFiles(req);
+    return next(error);
+  }
   res.redirect(`/cases/${caseId}?success=Suspect+added`);
 });
 

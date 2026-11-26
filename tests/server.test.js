@@ -122,6 +122,64 @@ test('login enforces CSRF, sets security headers, and establishes an authenticat
   assert.equal(createdCaseRecord.latitude, 12.9716);
   assert.equal(createdCaseRecord.longitude, 77.5946);
 
+  const invalidEvidenceForm = new FormData();
+  invalidEvidenceForm.set('_csrf', adminCsrf);
+  invalidEvidenceForm.set('latitude', '91');
+  invalidEvidenceForm.set('longitude', '0');
+  invalidEvidenceForm.append('photo', new Blob([
+    new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1])
+  ], { type: 'image/png' }), 'invalid-coordinate.png');
+  const invalidEvidence = await fetch(`${baseUrl}/cases/${createdCaseId}/evidence`, {
+    method: 'POST',
+    headers: { Cookie: authenticatedCookie },
+    body: invalidEvidenceForm,
+    redirect: 'manual'
+  });
+  assert.equal(invalidEvidence.status, 302);
+  const uploadedEvidenceFiles = fs.readdirSync(process.env.EVIDENCE_DIR, { recursive: true })
+    .filter((entry) => /\.(?:png|jpe?g|gif|bmp|webp)$/i.test(entry));
+  assert.deepEqual(uploadedEvidenceFiles, []);
+
+  const unassignedOfficerPassword = 'Officer-Password-Test-1';
+  const unassignedOfficerUserId = Number(db.prepare(`
+    INSERT INTO users (full_name, email, password_hash, role, role_id)
+    VALUES (?, ?, ?, 'OFFICER', (SELECT role_id FROM roles WHERE name = 'OFFICER'))
+  `).run('Unassigned Officer', 'unassigned-officer@fds.com', bcrypt.hashSync(unassignedOfficerPassword, 4)).lastInsertRowid);
+  db.prepare('INSERT INTO officers (user_id, name) VALUES (?, ?)').run(unassignedOfficerUserId, 'Unassigned Officer');
+  const unassignedOfficerLoginPage = await fetch(`${baseUrl}/auth/login`);
+  const unassignedOfficerCsrf = (await unassignedOfficerLoginPage.text()).match(/name="_csrf" value="([^"]+)"/)?.[1];
+  const unassignedOfficerInitialCookie = unassignedOfficerLoginPage.headers.get('set-cookie')?.split(';')[0];
+  const unassignedOfficerLogin = await fetch(`${baseUrl}/login`, {
+    method: 'POST',
+    headers: { Cookie: unassignedOfficerInitialCookie, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      _csrf: unassignedOfficerCsrf,
+      username: 'unassigned-officer@fds.com',
+      password: unassignedOfficerPassword
+    }),
+    redirect: 'manual'
+  });
+  assert.equal(unassignedOfficerLogin.status, 302);
+  const unassignedOfficerCookie = unassignedOfficerLogin.headers.get('set-cookie')?.split(';')[0];
+  const unassignedOfficerCasesPage = await fetch(`${baseUrl}/cases`, { headers: { Cookie: unassignedOfficerCookie } });
+  const unassignedOfficerCaseCsrf = (await unassignedOfficerCasesPage.text()).match(/name="_csrf" value="([^"]+)"/)?.[1];
+  const unauthorizedEvidenceForm = new FormData();
+  unauthorizedEvidenceForm.set('_csrf', unassignedOfficerCaseCsrf);
+  unauthorizedEvidenceForm.set('latitude', '12');
+  unauthorizedEvidenceForm.set('longitude', '34');
+  unauthorizedEvidenceForm.append('photo', new Blob([
+    new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1])
+  ], { type: 'image/png' }), 'unauthorized.png');
+  const unauthorizedEvidence = await fetch(`${baseUrl}/cases/${createdCaseId}/evidence`, {
+    method: 'POST',
+    headers: { Cookie: unassignedOfficerCookie },
+    body: unauthorizedEvidenceForm,
+    redirect: 'manual'
+  });
+  assert.equal(unauthorizedEvidence.status, 403);
+  assert.deepEqual(fs.readdirSync(process.env.EVIDENCE_DIR, { recursive: true })
+    .filter((entry) => /\.(?:png|jpe?g|gif|bmp|webp)$/i.test(entry)), []);
+
   const scannerPage = await fetch(`${baseUrl}/cases/handover/scan`, {
     headers: { Cookie: authenticatedCookie }
   });

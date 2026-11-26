@@ -1,0 +1,294 @@
+Below is a complete specification for the FEMIS project.
+
+1. Project overview
+FEMIS (Forensic Evidence Management Information System) is a secure digital platform for managing forensic investigation cases, evidence, personnel, audit trails, workload assignments, image matching, and courtroom reporting. It supports administrators, forensic teams, field officers, and technicians in handling case workflow from intake to final reporting.
+
+2. System actors
+- Admin: manages users, roles, permissions, locker capacity, workload, anomalies, and dashboards.
+- Forensic officer / investigator: manages cases, evidence, notes, image matching, and reports.
+- Field officer: performs case updates, captures observations, uploads evidence, and syncs offline notes.
+- Lab technician: handles forensic work items and evidence processing tasks.
+- System administrator / deployment operator: configures environment, database, storage, and security settings.
+- External system (optional): PostgreSQL/pgvector backend and optional image-matching model service.
+
+3. Functional requirements
+
+3.1 User authentication and access control
+The system shall:
+- allow secure login using configured credentials.
+- validate user identity using email/username and password.
+- enforce account lockout after repeated failed attempts.
+- support role-based access control.
+- allow admin-defined roles and permissions.
+- support explicit user-level permission overrides.
+- restrict access to protected pages and APIs based on permissions.
+- maintain login and logout audit records.
+- automatically redirect users to the correct landing page based on role and permission.
+
+Required roles:
+- Admin
+- Forensic
+- Officer
+
+Permission examples:
+- view_admin_dashboard
+- view_cases
+- compare_images
+- case_search
+- manage_users
+- manage_roles
+- message_cases
+- view_map
+- manage_locker_capacity
+- manage_forensic_workload
+
+3.2 Case management
+The system shall:
+- create new case records with unique identifiers.
+- store case metadata including address, description, case number, status, created date, assignee, and creator.
+- support case lifecycle states such as OPENED, PENDING, REOPENED, and CLOSED.
+- assign a case to an officer.
+- maintain a complete case status history log.
+- allow updates to case information.
+- allow reopening or closing of cases with permission checks.
+- support case filtering and search.
+- restrict officers to cases assigned to them when required.
+
+3.3 Evidence management
+The system shall:
+- allow evidence records to be linked to a case.
+- support photo and fingerprint evidence uploads.
+- validate file types and file content signatures.
+- compute SHA-256 hashes for uploaded evidence.
+- store evidence in secure directories.
+- generate QR labels for evidence handoff.
+- maintain metadata such as date, description, location, lab assignment, and processing method.
+- allow forensic lab association.
+- restrict access to evidence based on case permissions and role.
+- support evidence viewing and file retrieval through authorized routes only.
+
+3.4 Forensic image matching
+The system shall:
+- accept image uploads for comparison.
+- validate file format and image content.
+- reject unsupported file types or corrupt files.
+- generate embeddings using a local or configured model.
+- compare images to find likely similarity matches.
+- classify results into tiers such as:
+  - HIGH_SIMILARITY
+  - REVIEW
+  - LOW_SIMILARITY
+- store comparison records with timestamps and model metadata.
+- support both SQLite local matching and optional PostgreSQL with pgvector.
+- display matching results as investigative leads only, not as forensic conclusions or identity proof.
+
+3.5 Case communication and encrypted messaging
+The system shall:
+- allow case notes and field observations to be entered.
+- encrypt message content before persistence.
+- store notes securely with IV and authentication tag.
+- restrict message access by permission and case authorization.
+- log message-related operations without storing plaintext.
+- support internal communication within authorized case workflows.
+
+3.6 Live collaboration and real-time updates
+The system shall:
+- provide real-time updates for active case viewers.
+- use secure, session-authorized Socket.IO communication.
+- broadcast case updates when evidence, status, notes, or handovers change.
+- prevent unauthorized users from joining or receiving sensitive case updates.
+- re-check authorization on active sessions and case access.
+
+3.7 Offline field mode
+The system shall:
+- allow offline drafting of notes and observations.
+- encrypt offline content locally in the browser.
+- store drafts in a local secure storage mechanism.
+- prevent evidence upload while offline.
+- permit synchronization once connectivity is restored.
+- verify user ownership, case access, coordinates, and CSRF checks during sync.
+- reject duplicate or invalid sync operations safely.
+- clearly warn that lost passphrases may make unsynced drafts unreadable.
+
+3.8 Operational analytics and workload management
+The system shall:
+- provide an administrator dashboard with:
+  - total cases
+  - open/pending/closed counts
+  - workload summary
+  - evidence totals
+  - technician activity
+  - case resolution trends
+  - evidence capacity trends
+- support configured locker capacity management.
+- allow assignment of work items to technicians.
+- allow work item status update:
+  - PENDING
+  - IN_PROGRESS
+  - COMPLETED
+- generate anomaly heatmaps based on daily findings and risk scores.
+- show averages such as days-to-first-case-closure.
+
+3.9 Audit and anomaly detection
+The system shall:
+- record user actions, access attempts, login activity, case updates, and forensic actions.
+- maintain audit logs in a traceable format.
+- detect abnormal activity or risk-prone patterns.
+- assign risk scores to suspicious activity.
+- allow audit-chain verification.
+- support forensic review of activity logs and anomalies.
+
+3.10 Reporting and courtroom presentation
+The system shall:
+- generate presentation-ready case summaries.
+- include evidence lists, timelines, and forensic results.
+- provide print-friendly output for courtroom or review use.
+- display verification status of the audit chain.
+- support a presentation mode for legal or investigative briefing.
+
+3.11 Handoff and evidence transfer
+The system shall:
+- generate signed encrypted handoff tokens.
+- create QR-based labels for evidence tracking.
+- support secure transfer of evidence metadata or case-related handoff records.
+- ensure transfer integrity via cryptographic signatures and validation.
+
+3.12 System configuration and deployment
+The system shall:
+- read environment variables for runtime configuration.
+- support development and production modes.
+- validate required production settings such as session secret, handoff secret, and encryption key.
+- support SQLite as the default database.
+- support optional PostgreSQL + pgvector configuration.
+- support local Python-based image-embedding service for matching.
+- support desktop execution via Electron and server execution via Express.
+
+4. Non-functional requirements
+
+4.1 Security requirements
+The system shall:
+- secure all session and authentication data.
+- use strong hashing for passwords.
+- enforce access control on all sensitive routes.
+- use CSRF protection for state-changing requests.
+- protect evidence files from unauthorized access.
+- encrypt sensitive case messages.
+- ensure secure handling of secrets and environment variables.
+- use HTTPS in production behind a trusted reverse proxy.
+- maintain secure cookies with correct HttpOnly and SameSite settings.
+- protect against common web vulnerabilities such as injection, unauthorized file access, and cross-site scripting risks through safe server-side coding patterns.
+
+4.2 Data integrity requirements
+The system shall:
+- maintain data consistency across cases, evidence, users, and audit logs.
+- validate all uploaded files before storage.
+- store SHA-256 digests for evidence integrity check.
+- retain case status history for traceability.
+- verify audit-chain integrity where applicable.
+- reject invalid or tampered data entries.
+
+4.3 Reliability and availability
+The system shall:
+- remain operational for routine forensic workflows in standard use conditions.
+- handle expected user concurrency for case and evidence operations.
+- recover gracefully from missing storage directories or invalid environment configuration.
+- continue operation with graceful degradation when optional matching services are unavailable.
+- provide health or operational status checks for service monitoring.
+
+4.4 Performance requirements
+The system shall:
+- support fast case listing, evidence access, and dashboard loading for operational use.
+- handle moderate concurrent users without significant delay.
+- process image uploads and matching requests within acceptable operational times.
+- maintain responsive dashboard rendering with analytics queries.
+- optimize database queries for case lists and filtering.
+- ensure image matching requests do not block all system activity beyond a reasonable tolerance.
+
+4.5 Scalability requirements
+The system shall:
+- support growing numbers of cases, evidence items, users, and logs.
+- support optional database backend change from SQLite to PostgreSQL.
+- support additional storage growth for evidence and matching data.
+- allow future expansion of analytics, matching services, and work-item tracking.
+
+4.6 Usability requirements
+The system shall:
+- provide a simple, clear interface for case and evidence management.
+- make permissions and actions understandable to administrators and analysts.
+- provide role-specific views and access to minimize confusion.
+- present dashboards and analytics in a readable operational summary format.
+- support field and office workflows with minimal training overhead.
+
+4.7 Maintainability requirements
+The system shall:
+- separate concerns into modules for auth, database, routes, and services.
+- support traceable code organization for future enhancements.
+- use environment-based configuration for deployment differences.
+- document setup and operational instructions clearly.
+- support local testing and verification through the Node.js test suite.
+
+4.8 Portability and compatibility
+The system shall:
+- run on supported Node.js versions.
+- support local Windows development and standard Linux/production deployment patterns.
+- support both desktop and browser-based usage.
+- operate with default SQLite and optional PostgreSQL environments.
+- work with local Python-based model services for image matching.
+
+4.9 Auditability and compliance requirements
+The system shall:
+- provide complete records of who performed what action and when.
+- maintain an operational record of case updates, evidence handling, and access events.
+- support forensic review and legal defensibility.
+- be designed to preserve evidence chain and tamper-evidence principles.
+- support digital trail review without destroying historical records.
+
+4.10 Privacy and legal considerations
+The system shall:
+- protect personally identifiable information and case-sensitive records.
+- limit access based on need-to-know principles.
+- store sensitive evidence in controlled storage.
+- avoid exposing data beyond authorized user roles.
+- support secure handling of field data and local offline drafts.
+
+4.11 Backup and recovery requirements
+The system shall:
+- support secure backup of database and evidence directories.
+- be configured to ensure local application data is retained in protected storage.
+- allow restoration of operational state after outages or accidental data loss.
+- maintain audit logs and system records for overall recoverability.
+
+4.12 Availability and disaster recovery expectations
+The system shall:
+- be resilient enough for routine investigations and administrative operations.
+- recover from service restarts without data corruption.
+- allow clean restart after configuration issues or partial system outages.
+- support secure redeployment using environment variables and backups.
+
+5. Business rules
+- Only authorized users may access restricted records.
+- Officers can only see assigned cases where configured.
+- Evidence files can only be viewed by authorized personnel.
+- Matching outputs are advisory only and cannot be treated as final identity proof.
+- Any case change must create an audit trail.
+- Offline drafts require a passphrase and are encrypted locally.
+- Admins can configure workspace and operational settings, but not all actions are available to every user.
+
+6. Acceptance criteria
+The system is acceptable if:
+- users can securely sign in and access only authorized routes,
+- cases and evidence are created and tracked correctly,
+- uploads are validated and stored with integrity metadata,
+- encrypted notes are stored securely and recovered properly,
+- matching results are generated and labeled as investigation aids,
+- dashboards show required operational metrics,
+- audit logs are available for review,
+- offline sync works with authorization checks,
+- courtroom presentation reports are generated correctly,
+- secure handoff workflows function without exposing protected data.
+
+If you want, I can next turn this into:
+- a shorter 2-page judge presentation version,
+- a formal SRS (Software Requirements Specification) document,
+- a PowerPoint-style slide summary,
+- or a list of system features mapped to each requirement.
