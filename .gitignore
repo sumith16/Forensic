@@ -1,6 +1,8 @@
 .env
 .env.*
 !.env.example
+desktop.ini
+Thumbs.db
 node_modules/
 .venv-matching/
 .build-tools/
