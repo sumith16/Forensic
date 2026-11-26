@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+.git
+node_modules
+.venv-matching
+.build-tools
+dist
+data
+storage/evidence
+models
+python-rag/chroma
+python-rag/chroma_db
+python-rag/missing-chroma-*/
+__pycache__
+*.py[cod]
