@@ -103,7 +103,7 @@ app.use((req, res, next) => {
 
 // Evidence file serving (authorized)
 const evidenceDir = evidencePath;
-app.get('/evidence-file/{*filepath}', auth.requirePermission('view_cases'), (req, res) => {
+app.get('/evidence-file/{*filepath}', auth.requirePermission('view_cases'), (req, res, next) => {
   const raw = Array.isArray(req.params.filepath) ? req.params.filepath.join('/') : (req.params.filepath || '');
   const absEvidenceDir = path.resolve(evidenceDir);
   const filePath = path.resolve(absEvidenceDir, raw);

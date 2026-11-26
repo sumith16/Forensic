@@ -9,7 +9,7 @@
   "scripts": {
     "start": "electron .",
     "dev": "node --watch server.js",
-    "build:exe": "pkg server.js --targets node20-win-x64 --output femis-app.exe",
+    "build:exe": "pkg server.js --targets node22-win-x64 --output femis-app.exe",
     "build": "electron-builder",
     "matching:model:install": "python -m venv .venv-matching && .venv-matching\\Scripts\\python.exe -m pip install -r matching-model/requirements.txt",
     "rag:sync": "python python-rag/sync.py --db %DATABASE_URL% --persist ./python-rag/chroma_db",
@@ -17,7 +17,7 @@
   },
   "pkg": {
     "targets": [
-      "node20-win-x64"
+      "node22-win-x64"
     ],
     "assets": [
       "views/**/*",
@@ -30,7 +30,7 @@
   "license": "ISC",
   "type": "commonjs",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

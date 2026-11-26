@@ -51,7 +51,7 @@ details.
 
 ## Requirements
 
-- Node.js **20 or later** and npm.
+- Node.js **22 or later** and npm (required by `better-sqlite3` 13).
 - Python **3.10 or later** for the optional local image-embedding worker.
 - PostgreSQL with `pgvector` **0.5 or later** only if choosing the optional
   PostgreSQL matching backend.
@@ -152,24 +152,39 @@ operational caveats before deployment.
 
 ### Docker Compose deployment
 
-The Compose stack requires deployment-specific values for `POSTGRES_PASSWORD`,
-`SESSION_SECRET`, `HANDOFF_SECRET`, `CASE_MESSAGE_ENCRYPTION_KEY`,
-`ADMIN_INITIAL_PASSWORD`, and `TRUST_PROXY`; it will not start with the example
-placeholders or missing values. Create a private `.env` file from the template
-and replace the placeholders:
+The default stack is a single `femis` container. SQLite data (`/app/data`),
+evidence files (`/app/storage/evidence`) and the model cache are kept in named
+volumes, so they survive `docker compose up --build` and container recreation.
 
-```powershell
-Copy-Item .env.example .env
-node -e "const c=require('node:crypto'); for (const name of ['POSTGRES_PASSWORD','SESSION_SECRET','HANDOFF_SECRET']) console.log(name+'='+c.randomBytes(48).toString('hex')); console.log('CASE_MESSAGE_ENCRYPTION_KEY='+c.randomBytes(32).toString('hex'))"
-notepad .env
+Required `.env` values: `SESSION_SECRET`, `HANDOFF_SECRET`,
+`CASE_MESSAGE_ENCRYPTION_KEY`, `ADMIN_INITIAL_PASSWORD`, `TRUST_PROXY`.
+
+```bash
+cp .env.example .env
+node -e "const c=require('node:crypto'); for (const n of ['SESSION_SECRET','HANDOFF_SECRET']) console.log(n+'='+c.randomBytes(48).toString('hex')); console.log('CASE_MESSAGE_ENCRYPTION_KEY='+c.randomBytes(32).toString('hex'))"
+# paste the values into .env, set ADMIN_INITIAL_PASSWORD (>=12 chars) and TRUST_PROXY=1
 docker compose up -d --build
 ```
 
-Set `TRUST_PROXY` to the actual trusted proxy hop count or subnet, and choose a
-unique `ADMIN_INITIAL_PASSWORD` of at least 12 characters. The PostgreSQL and
-Chroma ports are bound to loopback for local administration; they are not
-published to external interfaces. Keep `.env` private and preserve the
-encryption key across restarts and backups.
+**HTTPS is mandatory in production.** Session cookies are `Secure`, so signing in
+over plain `http://host:3000` fails with "419 Invalid Token". Put a TLS reverse
+proxy or load balancer in front of port 3000 and set `TRUST_PROXY` to the number
+of proxy hops (usually `1`). The proxy must send `X-Forwarded-Proto: https`.
+For a quick local test over HTTP use `NODE_ENV=development` instead.
+
+Optional extras:
+
+- Local image matching in the container: `INSTALL_MATCHING=true docker compose build`
+  (adds OpenCLIP + CPU PyTorch; the image grows by about 2 GB).
+- PostgreSQL + pgvector for matching data:
+  `docker compose -f docker-compose.yml -f docker-compose.pgvector.yml up -d --build`
+  (needs `POSTGRES_PASSWORD` in `.env`).
+- The RAG case-search page needs the offline models in `models/` and a Chroma
+  index; it is not included in the container and shows a "not available" message.
+
+Platform deploys without Docker (Render, Railway, etc.): use Node 22, set the
+same environment variables, mount a persistent disk for `DB_PATH` and
+`EVIDENCE_DIR`, and set `TRUST_PROXY=1`.
 
 ## Tests
 
